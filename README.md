@@ -16,21 +16,29 @@ Open http://localhost:8000. The game uses JavaScript modules and fetches JSON co
 
 - index.html — game shell, menu, difficulty picker, HUD and overlays.
 - src/css/style.css — green, white and black visual identity; angled and rounded UI.
-- src/js/main.js — UI events, tap/hold input, and statistics persistence/export.
-- src/js/game.js — game state, traffic spawning, steering, hitboxes, crash response and scoring.
-- src/js/renderer.js — canvas-based perspective road, animated vehicles, drift and hitbox drawing.
-- data/difficulty.json — difficulty, steering and collision tuning values.
+- src/js/main.js — UI events, run-specific steering selection, settings and local statistics.
+- src/js/game.js — game state, traffic spawning, steering, FPS cap, hitboxes, crash response and scoring.
+- src/js/renderer.js — canvas-based perspective road, centered vehicle sprites, drift and hitbox drawing.
+- data/difficulty.json — difficulty, steering, performance and collision tuning values.
 - data/stats.json — fresh-install statistics schema/defaults.
 - design/gameplay.csv — design decisions and feedback checklist.
 
 ## Steering
 
-Choose the mode from the main menu:
+Choose the steering style from the difficulty-selection screen before each run:
 
 - **Tap:** each arrow press moves one lane left or right.
 - **Hold:** hold left/right or A/D to continuously steer. Touch users can press and hold the on-screen arrows.
 
-The selected mode is saved in browser preferences.
+## Settings
+
+Open Settings from the gear icon:
+
+- FPS cap: 30, 60, 90, 120 or uncapped.
+- Optional live FPS counter.
+- Danger Zone: reset local scores, run history and saved preferences. A second confirmation is required.
+
+The selected FPS limit, FPS-counter preference and steering style are saved in browser preferences.
 
 ## Other controls
 
@@ -48,4 +56,4 @@ The repository data/stats.json is the clean-install baseline. A browser cannot s
 
 ## Tuning
 
-Edit data/difficulty.json to adjust steering speed, collision hitbox dimensions, crash duration, start speed, acceleration, spawn interval and score rate.
+Edit data/difficulty.json to adjust steering speed, collision hitbox dimensions, crash duration, FPS defaults, start speed, acceleration, spawn interval and score rate.

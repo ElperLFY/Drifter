@@ -79,7 +79,13 @@ async function boot() {
   const defaults = await loadJson("./data/stats.json", FALLBACK_STATS);
   const config = await loadJson("./data/difficulty.json", {
     steering: { defaultMode: "tap" },
-    physics: { holdSteerSpeed: 2.15, steerAcceleration: 8, playerDepth: 0.84, playerHitboxHalfWidth: 0.27, playerHitboxHalfDepth: 0.045, trafficHitboxHalfWidth: 0.27, trafficHitboxHalfDepth: 0.045, crashAnimationSeconds: 0.95 },
+    performance: { defaultFPSLimit: 60 },
+    physics: {
+      holdSteerSpeed: 2.15, steerAcceleration: 8, playerDepth: 0.91,
+      playerHitboxHalfWidth: 0.27, playerHitboxHalfDepth: 0.045,
+      trafficHitboxHalfWidth: 0.27, trafficHitboxHalfDepth: 0.045,
+      crashAnimationSeconds: 0.95
+    },
     difficulties: {
       easy: { label: "Cruise", startSpeed: 190, acceleration: 1.8, spawnInterval: 1.45, minimumSpawnInterval: 1, spawnAcceleration: 0.005, scoreRate: 10, steerResponsiveness: 10 },
       normal: { label: "Rush", startSpeed: 230, acceleration: 2.5, spawnInterval: 1.12, minimumSpawnInterval: 0.72, spawnAcceleration: 0.007, scoreRate: 12, steerResponsiveness: 10 },
@@ -87,17 +93,24 @@ async function boot() {
     }
   });
 
-  const stats = loadStats(defaults);
-  const preferences = loadPreferences();
+  let stats = loadStats(defaults);
+  let preferences = loadPreferences();
+  let lastRunWasNewBest = false;
+  let settingsOpenedFromRun = false;
+  let fpsCounterEnabled = preferences.showFps === true;
+  const defaultMode = config.steering?.defaultMode || "tap";
+  const defaultFPS = config.performance?.defaultFPSLimit ?? 60;
   const menuScreen = $("#menu-screen");
   const hudScreen = $("#hud-screen");
   const difficultyLayer = $("#difficulty-layer");
   const pauseLayer = $("#pause-layer");
   const gameoverLayer = $("#gameover-layer");
   const howLayer = $("#how-layer");
+  const settingsLayer = $("#settings-layer");
   const holdControls = $("#hold-controls");
+  const fpsCounter = $("#fps-counter");
   const scoreValue = $("#score-value");
-  let lastRunWasNewBest = false;
+  const gameShell = $(".game-shell");
   const heldDirections = new Set();
   const pointerDirections = new Set();
 
@@ -105,13 +118,8 @@ async function boot() {
     $("#menu-best").textContent = formatScore(stats.bestScore);
   }
 
-  function refreshHeldSteering(game) {
-    const direction = (heldDirections.has(1) || pointerDirections.has(1) ? 1 : 0) -
-      (heldDirections.has(-1) || pointerDirections.has(-1) ? 1 : 0);
-    game.setSteerInput(direction);
-  }
-
   updateBest();
+
   const game = new DrifterGame($("#road-canvas"), config, {
     onState(state, instance) {
       const isRun = ["playing", "paused", "crashing", "gameover"].includes(state);
@@ -119,6 +127,10 @@ async function boot() {
       show(hudScreen, isRun);
       show(pauseLayer, state === "paused");
       show(gameoverLayer, state === "gameover");
+      show(holdControls, state === "playing" && instance.steeringMode === "hold");
+      show(fpsCounter, fpsCounterEnabled && isRun);
+      gameShell.classList.toggle("is-live", isRun);
+
       if (state === "playing") {
         $("#difficulty-label").textContent = (config.difficulties[instance.difficulty].label || instance.difficulty).toUpperCase();
         scoreValue.textContent = formatScore(instance.score);
@@ -130,7 +142,7 @@ async function boot() {
           ? "NEW PERSONAL BEST. THAT'S HOW IT'S DONE."
           : "KEEP PUSHING. THE ROAD ISN'T DONE WITH YOU.";
       }
-      if (state === "paused" || state === "menu" || state === "gameover" || state === "crashing") {
+      if (["paused", "menu", "gameover", "crashing"].includes(state)) {
         heldDirections.clear();
         pointerDirections.clear();
       }
@@ -140,7 +152,6 @@ async function boot() {
       $("#controls-hint").textContent = mode === "hold"
         ? "HOLD ← → OR A / D TO SWERVE"
         : "← → OR A / D TO CHANGE LANES";
-      show(holdControls, mode === "hold");
       document.querySelectorAll("[data-steering-mode]").forEach(button => {
         const selected = button.dataset.steeringMode === mode;
         button.classList.toggle("is-selected", selected);
@@ -150,6 +161,9 @@ async function boot() {
     onScore(score, speed) {
       scoreValue.textContent = formatScore(score);
       $("#speed-value").textContent = Math.round(speed) + " KM/H";
+    },
+    onFPS(measured, limit) {
+      fpsCounter.textContent = "FPS: " + measured + (limit ? " / " + limit : "");
     },
     onRunEnd(run) {
       const oldBest = stats.bestScore;
@@ -165,18 +179,48 @@ async function boot() {
     }
   });
 
-  function selectSteeringMode(mode) {
-    game.setSteeringMode(mode);
-    const preferencesNow = { ...preferences, steeringMode: mode };
-    Object.assign(preferences, preferencesNow);
-    savePreferences(preferencesNow);
-    heldDirections.clear();
-    pointerDirections.clear();
+  function persistPreferences() {
+    savePreferences(preferences);
   }
 
-  const initialMode = preferences.steeringMode === "hold" ? "hold" :
-    preferences.steeringMode === "tap" ? "tap" : (config.steering?.defaultMode || "tap");
-  selectSteeringMode(initialMode);
+  function selectSteeringMode(mode, persist = true) {
+    game.setSteeringMode(mode);
+    preferences.steeringMode = mode;
+    if (persist) persistPreferences();
+  }
+
+  function setFPSLimit(value, persist = true) {
+    const supported = [30, 60, 90, 120, 0];
+    const parsed = Number(value);
+    const safeValue = supported.includes(parsed) ? parsed : defaultFPS;
+    game.setFPSLimit(safeValue);
+    $("#fps-limit").value = String(safeValue);
+    preferences.fpsLimit = safeValue;
+    if (persist) persistPreferences();
+  }
+
+  function setFPSCounter(enabled, persist = true) {
+    fpsCounterEnabled = Boolean(enabled);
+    $("#fps-toggle").checked = fpsCounterEnabled;
+    show(fpsCounter, fpsCounterEnabled && ["playing", "paused", "crashing", "gameover"].includes(game.state));
+    if (persist) {
+      preferences.showFps = fpsCounterEnabled;
+      persistPreferences();
+    }
+  }
+
+  function refreshHeldSteering() {
+    const direction = (heldDirections.has(1) || pointerDirections.has(1) ? 1 : 0) -
+      (heldDirections.has(-1) || pointerDirections.has(-1) ? 1 : 0);
+    game.setSteerInput(direction);
+  }
+
+  const initialMode = preferences.steeringMode === "hold" || preferences.steeringMode === "tap"
+    ? preferences.steeringMode : defaultMode;
+  selectSteeringMode(initialMode, false);
+  setFPSLimit(preferences.fpsLimit ?? defaultFPS, false);
+  setFPSCounter(fpsCounterEnabled, false);
+
   document.querySelectorAll("[data-steering-mode]").forEach(button => {
     button.addEventListener("click", () => selectSteeringMode(button.dataset.steeringMode));
   });
@@ -209,19 +253,56 @@ async function boot() {
   });
   $("#export-stats").addEventListener("click", () => downloadStats(stats));
 
+  function closeSettings() {
+    show(settingsLayer, false);
+    show($("#reset-confirmation"), false);
+    if (settingsOpenedFromRun && game.state === "paused") game.resume();
+    settingsOpenedFromRun = false;
+  }
+
+  $("#settings-button").addEventListener("click", () => {
+    settingsOpenedFromRun = game.state === "playing";
+    if (settingsOpenedFromRun) game.pause();
+    $("#fps-limit").value = String(game.fpsLimit);
+    $("#fps-toggle").checked = fpsCounterEnabled;
+    show($("#reset-confirmation"), false);
+    show(settingsLayer, true);
+  });
+  $("#settings-close").addEventListener("click", closeSettings);
+  settingsLayer.addEventListener("click", event => {
+    if (event.target === settingsLayer) closeSettings();
+  });
+  $("#fps-limit").addEventListener("change", event => setFPSLimit(event.target.value));
+  $("#fps-toggle").addEventListener("change", event => setFPSCounter(event.target.checked));
+
+  $("#reset-data-button").addEventListener("click", () => show($("#reset-confirmation"), true));
+  $("#cancel-reset").addEventListener("click", () => show($("#reset-confirmation"), false));
+  $("#confirm-reset").addEventListener("click", () => {
+    localStorage.removeItem("drifter.stats.v1");
+    localStorage.removeItem("drifter.preferences.v1");
+    stats = structuredClone(defaults);
+    preferences = {};
+    lastRunWasNewBest = false;
+    updateBest();
+    selectSteeringMode(defaultMode, false);
+    setFPSLimit(defaultFPS, false);
+    setFPSCounter(false, false);
+    show($("#reset-confirmation"), false);
+  });
+
   function bindHoldButton(button, direction) {
     button.addEventListener("pointerdown", event => {
       event.preventDefault();
       button.setPointerCapture?.(event.pointerId);
       pointerDirections.add(direction);
       button.classList.add("is-pressed");
-      refreshHeldSteering(game);
+      refreshHeldSteering();
     });
     const release = event => {
       if (event) event.preventDefault();
       pointerDirections.delete(direction);
       button.classList.remove("is-pressed");
-      refreshHeldSteering(game);
+      refreshHeldSteering();
     };
     button.addEventListener("pointerup", release);
     button.addEventListener("pointercancel", release);
@@ -244,13 +325,14 @@ async function boot() {
       event.preventDefault();
       if (game.steeringMode === "hold") {
         heldDirections.add(direction);
-        refreshHeldSteering(game);
+        refreshHeldSteering();
       } else if (!event.repeat) {
         game.move(direction);
       }
     }
     if (key === "escape") {
-      if (!difficultyLayer.classList.contains("is-hidden")) show(difficultyLayer, false);
+      if (!settingsLayer.classList.contains("is-hidden")) closeSettings();
+      else if (!difficultyLayer.classList.contains("is-hidden")) show(difficultyLayer, false);
       else if (!howLayer.classList.contains("is-hidden")) show(howLayer, false);
       else if (game.state === "playing") game.pause();
       else if (game.state === "paused") game.resume();
@@ -263,7 +345,7 @@ async function boot() {
       key === "arrowright" || key === "d" ? 1 : 0;
     if (direction) {
       heldDirections.delete(direction);
-      refreshHeldSteering(game);
+      refreshHeldSteering();
     }
   });
 
@@ -288,4 +370,5 @@ async function boot() {
   show(menuScreen, true);
   show(hudScreen, false);
 }
+
 boot();

@@ -21,3 +21,10 @@ Debug,Hitbox overlay,Press B during a run to inspect collision rectangles,Implem
 Scoring,Distance score,Score grows with survival time,Implemented,Should score also reward close passes?
 Progression,Speed curve,Traffic speed and spawn pressure rise over time,Initial tuning,Does difficulty ramp feel smooth?
 Statistics,Personal best,Best score and runs stored locally as JSON,Implemented,What additional statistics should be tracked?
+Visual positioning,Sprite anchor,Vehicle geometry centered on lane position and rear axle anchored to road depth,Implemented,Do all traffic cars align with lane centers?
+Visual positioning,Player placement,Player car enlarged and moved closer to camera,Implemented,Does the player car feel close enough?
+Camera clarity,Gameplay vignette,Disable dark overlay while a run is active,Implemented,Is the road clearly visible during play?
+Flow,Steering choice,Tap or Hold selected in difficulty picker before each run,Implemented,Is per-run steering selection clear?
+Settings,FPS cap,Choose 30 60 90 120 or uncapped,Implemented,Which cap gives the best balance?
+Settings,FPS counter,Optional live performance counter,Implemented,Is the counter useful?
+Settings,Danger zone,Confirm before clearing local stats and saved preferences,Implemented,Is the reset warning clear enough?

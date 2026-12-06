@@ -10,6 +10,9 @@ export class DrifterGame {
     this.state = "menu";
     this.difficulty = "normal";
     this.steeringMode = config.steering?.defaultMode || "tap";
+    this.fpsLimit = config.performance?.defaultFPSLimit ?? 60;
+    this.fpsSampleStart = 0;
+    this.fpsFrameCount = 0;
     this.playerX = 1;
     this.targetLane = 1;
     this.steerInput = 0;
@@ -40,6 +43,15 @@ export class DrifterGame {
 
   emitState() {
     if (this.hooks.onState) this.hooks.onState(this.state, this);
+  }
+
+  setFPSLimit(limit) {
+    const supported = [0, 30, 60, 90, 120];
+    const parsed = Number(limit);
+    this.fpsLimit = supported.includes(parsed) ? parsed : 60;
+    this.lastTime = 0;
+    this.fpsSampleStart = 0;
+    this.fpsFrameCount = 0;
   }
 
   setSteeringMode(mode) {
@@ -186,7 +198,7 @@ export class DrifterGame {
 
     const playerBox = {
       x: this.playerX,
-      z: physics.playerDepth ?? 0.84,
+      z: physics.playerDepth ?? 0.91,
       halfWidth: physics.playerHitboxHalfWidth ?? 0.27,
       halfDepth: physics.playerHitboxHalfDepth ?? 0.045
     };
@@ -273,9 +285,22 @@ export class DrifterGame {
 
   loop(now) {
     if (!this.running) return;
-    const dt = this.lastTime ? Math.min((now - this.lastTime) / 1000, 0.04) : 0;
+    const frameInterval = this.fpsLimit > 0 ? 1000 / this.fpsLimit : 0;
+    if (frameInterval && this.lastTime && now - this.lastTime < frameInterval - 0.5) {
+      requestAnimationFrame(this.loop);
+      return;
+    }
+    const dt = this.lastTime ? Math.min((now - this.lastTime) / 1000, 0.08) : 0;
     this.lastTime = now;
     this.update(dt);
+    this.fpsFrameCount += 1;
+    if (!this.fpsSampleStart) this.fpsSampleStart = now;
+    if (now - this.fpsSampleStart >= 500) {
+      const measured = Math.round(this.fpsFrameCount * 1000 / (now - this.fpsSampleStart));
+      if (this.hooks.onFPS) this.hooks.onFPS(measured, this.fpsLimit);
+      this.fpsSampleStart = now;
+      this.fpsFrameCount = 0;
+    }
     const active = ["playing", "paused", "crashing", "gameover"].includes(this.state);
     this.renderer.render({
       cars: active ? this.cars : this.ambientCars,
@@ -288,7 +313,7 @@ export class DrifterGame {
       particles: this.particles,
       debugHitboxes: this.debugHitboxes,
       showPlayer: active,
-      playerDepth: this.config.physics?.playerDepth ?? 0.84,
+      playerDepth: this.config.physics?.playerDepth ?? 0.91,
       playerHitboxHalfWidth: this.config.physics?.playerHitboxHalfWidth ?? 0.27,
       playerHitboxHalfDepth: this.config.physics?.playerHitboxHalfDepth ?? 0.045
     });

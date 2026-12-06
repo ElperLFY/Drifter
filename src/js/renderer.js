@@ -75,7 +75,7 @@ export class RoadRenderer {
       // Player rendering is driven by the caller's visible-car flag below.
     }
     if (scene.showPlayer !== false) {
-      this.drawCar(ctx, playerX, playerY, 1.18, "#baff35", {
+      this.drawCar(ctx, playerX, playerY, 1.38, "#baff35", {
         time, phase: 0.4, rotation: playerCrash ? playerCrash.rotation : (scene.playerLean || 0),
         alpha: 1, player: true, crash: Boolean(playerCrash)
       });
@@ -238,6 +238,7 @@ export class RoadRenderer {
     ctx.rotate(tilt);
     const sx = bodyWidth / 90, sy = bodyHeight / 126;
     ctx.scale(sx * scale, sy * scale);
+    ctx.translate(-45, -114);
 
     // Soft road shadow.
     ctx.fillStyle = "rgba(0,0,0,.62)";

@@ -21,8 +21,12 @@
     "modes": ["tap", "hold"],
     "holdDescription": "Continuous steering while the direction is held"
   },
+  "performance": {
+    "defaultFPSLimit": 60,
+    "availableFPSLimits": [30, 60, 90, 120, 0]
+  },
   "physics": {
-    "playerDepth": 0.84,
+    "playerDepth": 0.91,
     "playerHitboxHalfWidth": 0.27,
     "playerHitboxHalfDepth": 0.045,
     "trafficHitboxHalfWidth": 0.27,
