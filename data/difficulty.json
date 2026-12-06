@@ -106,10 +106,10 @@
     "orbSpawnMinSeconds": 3.6,
     "orbSpawnMaxSeconds": 5.4,
     "orbSpawnChance": 0.54,
-    "maxOrbsOnRoad": 2,
+    "maxOrbsOnRoad": 6,
     "orbPickupHalfDepth": 0.065,
     "orbPickupLaneDistance": 0.17,
-    "orbMagnetBonus": 0.24
+    "orbMagnetBonus": 0.50
   },
   "garage": {
     "defaultCar": "drifter",
