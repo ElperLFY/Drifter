@@ -52,7 +52,8 @@ export class DrifterGame {
     if (this.state !== "playing") return;
     this.state = "gameover"; this.flash = 1;
     const run = { difficulty: this.difficulty, score: this.score, durationSeconds: Math.round(this.elapsed * 10) / 10, averageSpeed: Math.round(this.speed), playedAt: new Date().toISOString() };
-    this.emitState(); if (this.hooks.onRunEnd) this.hooks.onRunEnd(run);
+    if (this.hooks.onRunEnd) this.hooks.onRunEnd(run);
+    this.emitState();
   }
   loop(now) {
     if (!this.running) return;
