@@ -76,6 +76,11 @@ export class RoadRenderer {
       if (scene.debugHitboxes && !crash) this.drawHitbox(ctx, car.x ?? car.lane, progress, car.hitbox.halfWidth, car.hitbox.halfDepth, "#baff35");
     }
 
+    for (const orb of (scene.coinOrbs || [])) {
+      const x=this.laneX(orb.lane,orb.progress), roadY=this.roadAt(orb.progress).y;
+      const radius=3.5+orb.progress*12;
+      this.drawCoinOrb(ctx,x,roadY-radius*1.05,radius,time,orb.phase);
+    }
     const playerDepth = scene.playerDepth ?? (w < 700 ? 0.70 : 0.78);
     const playerCrash = scene.playerCrash;
     const playerLane = scene.playerX + (playerCrash?.offsetLane || 0);
@@ -87,9 +92,10 @@ export class RoadRenderer {
     }
     if (scene.showPlayer !== false) {
       const playerScale = this.carScale(playerDepth, 100, 0.76);
-      this.drawCar(ctx, playerX, playerY, playerScale, "#baff35", {
+      const vehicle = scene.playerVehicle || {};
+      this.drawCar(ctx, playerX, playerY, playerScale, vehicle.paint || "#baff35", {
         time, phase: 0.4, rotation: playerCrash ? playerCrash.rotation : (scene.playerLean || 0),
-        alpha: 1, player: true, crash: Boolean(playerCrash)
+        alpha: 1, player: true, playerAccent: vehicle.accent || "#efffcf", crash: Boolean(playerCrash)
       });
     }
     for (const particle of (scene.particles || [])) {
@@ -108,6 +114,20 @@ export class RoadRenderer {
       ctx.fillStyle = "rgba(186,255,53," + (scene.flash * 0.13) + ")";
       ctx.fillRect(0, 0, w, h);
     }
+  }
+
+  drawCoinOrb(ctx,x,y,radius,time,phase=0) {
+    const pulse=0.88+Math.sin(time*5+phase)*0.12;
+    ctx.save(); ctx.translate(x,y); ctx.scale(pulse,1/pulse);
+    ctx.shadowColor="#ffd45b"; ctx.shadowBlur=radius*1.9; ctx.fillStyle="rgba(255,195,57,.23)";
+    ctx.beginPath(); ctx.arc(0,0,radius*1.55,0,Math.PI*2); ctx.fill();
+    ctx.shadowBlur=radius*0.65;
+    const gold=ctx.createLinearGradient(-radius,-radius,radius,radius);
+    gold.addColorStop(0,"#fff3a6"); gold.addColorStop(0.42,"#ffd34d"); gold.addColorStop(1,"#d98918");
+    ctx.fillStyle=gold; ctx.beginPath(); ctx.arc(0,0,radius,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
+    ctx.strokeStyle="rgba(255,255,225,.9)"; ctx.lineWidth=Math.max(1,radius*0.12);
+    ctx.beginPath(); ctx.arc(0,0,radius*0.72,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle="#fff8d5"; ctx.beginPath(); ctx.arc(-radius*0.27,-radius*0.28,radius*0.18,0,Math.PI*2); ctx.fill(); ctx.restore();
   }
 
   drawSkyline(ctx, motion, time) {
@@ -274,10 +294,10 @@ export class RoadRenderer {
 
     // Sculpted body.
     const body = ctx.createLinearGradient(0, 8, 90, 118);
-    body.addColorStop(0, options.player ? "#e5ffc0" : "#f4f6ef");
+    body.addColorStop(0, options.player ? (options.playerAccent || "#e5ffc0") : "#f4f6ef");
     body.addColorStop(0.22, color);
     body.addColorStop(0.72, color);
-    body.addColorStop(1, options.player ? "#6eaa18" : "#657166");
+    body.addColorStop(1, options.player ? color : "#657166");
     ctx.fillStyle = body;
     ctx.beginPath();
     ctx.moveTo(20, 7);
@@ -320,6 +340,8 @@ export class RoadRenderer {
     ctx.closePath();
     ctx.fill();
 
+    if(options.player){ctx.strokeStyle=options.playerAccent||"#efffcf";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(45,59);ctx.lineTo(45,99);ctx.stroke();}
+
     // Rear spoiler and central trim.
     ctx.fillStyle = "#101710";
     ctx.beginPath();
@@ -345,7 +367,7 @@ export class RoadRenderer {
     ctx.beginPath();
     ctx.roundRect(11, 101, 68, 11, 4);
     ctx.fill();
-    ctx.fillStyle = options.player ? "#baff35" : "#aab5a5";
+    ctx.fillStyle = options.player ? (options.playerAccent || "#baff35") : "#aab5a5";
     ctx.beginPath();
     ctx.roundRect(34, 103, 22, 3, 1.5);
     ctx.fill();

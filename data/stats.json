@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "totalRuns": 0,
   "bestScore": 0,
   "bestByDifficulty": {
@@ -8,5 +8,10 @@
     "hard": 0
   },
   "runs": [],
-  "storageNote": "This file supplies fresh-install defaults. Browser sessions save updated stats in localStorage; use Export Stats in the menu to download the current JSON."
+  "storageNote": "This file supplies fresh-install defaults. Browser sessions save updated stats in localStorage; use Export Stats in the menu to download the current JSON.",
+  "coins": 0,
+  "ownedCars": [
+    "drifter"
+  ],
+  "selectedCar": "drifter"
 }

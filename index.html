@@ -14,6 +14,7 @@
     <header class="topbar">
       <a class="wordmark" href="./" aria-label="Drifter home"><span class="wordmark-mark">D</span>RIFTER<span class="wordmark-dot">.</span></a>
       <div class="topbar-right">
+        <div class="coin-wallet"><span class="coin-wallet-icon">◈</span><strong id="coin-balance">0</strong><small>COINS</small></div>
         <div class="best-chip"><span class="chip-label">BEST RUN</span><strong id="menu-best">00000</strong></div>
         <button class="icon-button" id="settings-button" type="button" aria-label="Open settings" title="Settings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg>
@@ -30,6 +31,7 @@
         <div class="menu-actions">
           <button class="button button-primary" id="play-button" type="button"><span>PLAY</span><span class="button-arrow">↗</span></button>
           <button class="button button-quiet" id="how-button" type="button">HOW TO PLAY <span>＋</span></button>
+          <button class="button button-quiet garage-menu-button" id="garage-button" type="button">GARAGE <span>↗</span></button>
         </div>
         <p class="menu-footnote">A LITTLE RISK. A LOT OF ROAD.</p>
       </div>
@@ -85,6 +87,7 @@
       <div class="modal-panel compact-panel">
         <p class="eyebrow"><span class="eyebrow-line"></span>THAT WAS A CLOSE ONE</p><h2 id="gameover-title">RUN <span>OVER</span></h2>
         <div class="result-score"><span>YOUR SCORE</span><strong id="final-score">00000</strong></div>
+        <p class="run-coins-earned" id="run-coins-earned">+0 COINS</p>
         <p class="result-best" id="new-best-message">KEEP PUSHING. THE ROAD ISN'T DONE WITH YOU.</p>
         <div class="stacked-actions"><button class="button button-primary" id="retry-button" type="button"><span>TRY AGAIN</span><span class="button-arrow">↗</span></button><button class="button button-quiet" id="gameover-menu-button" type="button">BACK TO MENU</button></div>
       </div>
@@ -98,8 +101,20 @@
         <div class="instruction-row"><span class="key-pair"><kbd>A</kbd><kbd>D</kbd></span><div><strong>HOLD MODE</strong><small>Hold either side of the screen, or hold A/D, to steer smoothly.</small></div></div>
         <div class="instruction-row"><span class="key-pair"><kbd>SPACE</kbd><kbd>H</kbd></span><div><strong>HONK</strong><small>Honk at nearby traffic to make it swerve into another lane.</small></div></div>
         <div class="instruction-row"><span class="key-pair"><kbd>ESC</kbd></span><div><strong>PAUSE</strong><small>Take a break whenever you need.</small></div></div>
+        <p class="touch-note">COINS: EVERY 65 SCORE EARNS 1 COIN. GOLD ORBS ARE EXTRA — MOVE INTO THEIR LANE TO COLLECT THEM. VISIT THE GARAGE TO UNLOCK BETTER CARS.</p>
         <p class="touch-note">NEAR MISSES: +30 / +60 / +90. HONK: SPACE / H OR THE ON-SCREEN BUTTON. OUTER LANES HAVE A SECRET REACTION.</p>
         <button class="button button-primary full-button" id="how-play-button" type="button"><span>GOT IT — LET'S GO</span><span class="button-arrow">↗</span></button>
+      </div>
+    </section>
+
+    <section class="modal-layer is-hidden" id="garage-layer" aria-labelledby="garage-title">
+      <div class="modal-panel garage-panel">
+        <button class="modal-close" id="garage-close" type="button" aria-label="Close garage">×</button>
+        <p class="eyebrow"><span class="eyebrow-line"></span>BUILD YOUR RIDE</p>
+        <h2 id="garage-title">THE <span>GARAGE.</span></h2>
+        <div class="garage-toolbar"><p>Unlock a better ride. Your choice is saved on this browser.</p><strong id="garage-wallet">0 COINS AVAILABLE</strong></div>
+        <div class="garage-grid" id="garage-grid"></div>
+        <p class="garage-footnote">1 COIN FOR EVERY 65 SCORE · GOLD ORBS ARE BONUS COINS · AIM FOR THEM.</p>
       </div>
     </section>
 

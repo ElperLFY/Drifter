@@ -28,8 +28,10 @@ export class DrifterGame {
     this.motion = 0;
     this.elapsed = 0;
     this.score = 0;
-    this.bonusScore = 0;
-    this.hornCooldown = 0;
+    this.bonusScore = 0; this.hornCooldown = 0;
+    this.scoreCoinsAwarded = 0; this.runCoinsEarned = 0;
+    this.coinSpawnTimer = 4; this.coinOrbs = [];
+    this.vehicle = config.garage?.cars?.[0] || {id:"drifter",handlingMultiplier:1,coinMagnetRadius:0,hornCooldownMultiplier:1};
     this.speed = 0;
     this.flash = 0;
     this.crashAge = 0;
@@ -74,6 +76,44 @@ export class DrifterGame {
     this.steerInput = Math.max(-1, Math.min(1, direction));
   }
 
+  setVehicle(vehicle) { if (vehicle) this.vehicle = vehicle; }
+  awardRunCoins(amount, source) {
+    const coins=Math.max(0,Math.floor(amount)); if(!coins) return;
+    this.runCoinsEarned+=coins; if(this.hooks.onCoinEarned) this.hooks.onCoinEarned(coins,source);
+  }
+  awardScoreCoins() {
+    const scorePerCoin=Math.max(1,this.config.economy?.scorePerCoin??65);
+    const earned=Math.floor(this.score/scorePerCoin), amount=earned-this.scoreCoinsAwarded;
+    if(amount<=0) return; this.scoreCoinsAwarded=earned; this.awardRunCoins(amount,"score");
+  }
+  randomOrbDelay() {
+    const economy=this.config.economy||{}, min=economy.orbSpawnMinSeconds??3.6, max=Math.max(min,economy.orbSpawnMaxSeconds??5.4);
+    return min+Math.random()*(max-min);
+  }
+  spawnCoinOrb() {
+    const blocked=new Set(this.cars.filter(car=>!car.offRoad&&car.progress<0.36).map(car=>car.lane));
+    const lanes=[0,1,2].filter(lane=>!blocked.has(lane)&&!this.coinOrbs.some(orb=>orb.lane===lane&&orb.progress<0.42));
+    if(!lanes.length) return false;
+    this.coinOrbs.push({id:this.frame+Math.random(),lane:lanes[Math.floor(Math.random()*lanes.length)],progress:0.015,phase:Math.random()*Math.PI*2,collected:false});
+    return true;
+  }
+  updateCoinOrbs(dt, playerBox) {
+    const economy=this.config.economy||{}; this.coinSpawnTimer-=dt;
+    if(this.coinSpawnTimer<=0){
+      if(this.coinOrbs.length<(economy.maxOrbsOnRoad??2)&&Math.random()<(economy.orbSpawnChance??0.54)) this.spawnCoinOrb();
+      this.coinSpawnTimer=this.randomOrbDelay();
+    }
+    const depth=economy.orbPickupHalfDepth??0.065;
+    const width=(economy.orbPickupLaneDistance??0.17)+(this.vehicle?.coinMagnetRadius??0);
+    for(const orb of this.coinOrbs){
+      orb.progress+=dt*(0.34+this.speed/500);
+      if(Math.abs(playerBox.x-orb.lane)<=width&&Math.abs(playerBox.z-orb.progress)<=depth){
+        orb.collected=true; this.awardRunCoins(1,"orb"); if(this.hooks.onOrbCollect) this.hooks.onOrbCollect(orb);
+      }
+    }
+    this.coinOrbs=this.coinOrbs.filter(orb=>!orb.collected&&orb.progress<1.08);
+  }
+
   honk() {
     if (this.state !== "playing" || this.hornCooldown > 0) return false;
 
@@ -81,7 +121,7 @@ export class DrifterGame {
     const playerDepth = this.getPlayerDepth();
     const reactionDepth = physics.hornReactionDepth ?? 0.26;
     const reactionLaneDistance = physics.hornReactionLaneDistance ?? 1.25;
-    this.hornCooldown = physics.hornCooldownSeconds ?? 0.65;
+    this.hornCooldown = (physics.hornCooldownSeconds ?? 0.65) * (this.vehicle?.hornCooldownMultiplier ?? 1);
 
     const nearbyCars = this.cars
       .filter(car => !car.honked && !car.swerve && !car.offRoad &&
@@ -155,11 +195,8 @@ export class DrifterGame {
     this.collisionCar = null;
     this.cars = [];
     this.particles = [];
-    this.spawnTimer = 0.6;
-    this.elapsed = 0;
-    this.score = 0;
-    this.bonusScore = 0;
-    this.hornCooldown = 0;
+    this.spawnTimer = 0.6; this.elapsed = 0; this.score = 0; this.bonusScore = 0; this.hornCooldown = 0;
+    this.scoreCoinsAwarded = 0; this.runCoinsEarned = 0; this.coinOrbs = []; this.coinSpawnTimer=this.randomOrbDelay();
     this.speed = settings.startSpeed;
     this.flash = 0;
     this.crashAge = 0;
@@ -192,6 +229,7 @@ export class DrifterGame {
     this.state = "menu";
     this.cars = [];
     this.particles = [];
+    this.coinOrbs = [];
     this.playerX = 1;
     this.targetLane = 1;
     this.steerInput = 0;
@@ -299,12 +337,12 @@ export class DrifterGame {
     this.score = Math.floor(this.elapsed * settings.scoreRate + this.elapsed * this.elapsed * 0.025) + this.bonusScore;
 
     if (this.steeringMode === "hold") {
-      const targetVelocity = this.steerInput * (physics.holdSteerSpeed ?? 3.5);
+      const targetVelocity = this.steerInput * (physics.holdSteerSpeed ?? 3.5) * (this.vehicle?.handlingMultiplier ?? 1);
       this.steerVelocity += (targetVelocity - this.steerVelocity) * Math.min(1, dt * (physics.steerAcceleration ?? 20));
       this.playerX += this.steerVelocity * dt;
       this.playerX = Math.max(physics.minPlayerX ?? -0.12, Math.min(physics.maxPlayerX ?? 2.12, this.playerX));
     } else {
-      this.playerX += (this.targetLane - this.playerX) * Math.min(1, dt * settings.steerResponsiveness);
+      this.playerX += (this.targetLane - this.playerX) * Math.min(1, dt * settings.steerResponsiveness * (this.vehicle?.handlingMultiplier ?? 1));
       this.steerVelocity = dt > 0 ? (this.playerX - previousX) / dt : 0;
     }
     this.playerLean += ((-this.steerVelocity * 0.105) - this.playerLean) * Math.min(1, dt * 8);
@@ -317,11 +355,11 @@ export class DrifterGame {
     }
 
     const playerBox = {
-      x: this.playerX,
-      z: this.getPlayerDepth(),
-      halfWidth: physics.playerHitboxHalfWidth ?? 0.27,
+      x: this.playerX, z: this.getPlayerDepth(),
+      halfWidth: physics.playerHitboxHalfWidth ?? 0.32,
       halfDepth: physics.playerHitboxHalfDepth ?? 0.045
     };
+    this.updateCoinOrbs(dt,playerBox);
 
     for (const car of this.cars) {
       this.updateTrafficSwerve(car, dt);
@@ -355,6 +393,7 @@ export class DrifterGame {
     }
 
     this.cars = this.cars.filter(car => car.progress < 1.14 && !car.offRoad);
+    this.awardScoreCoins();
     if (this.score !== this.lastReportedScore) {
       this.lastReportedScore = this.score;
       if (this.hooks.onScore) this.hooks.onScore(this.score, this.speed);
@@ -411,10 +450,12 @@ export class DrifterGame {
   }
 
   finishRun() {
+    this.awardScoreCoins();
     this.state = "gameover";
     const run = {
       difficulty: this.difficulty,
       score: this.score,
+      coinsEarned: this.runCoinsEarned,
       durationSeconds: Math.round(this.elapsed * 10) / 10,
       averageSpeed: Math.round(this.speed),
       playedAt: new Date().toISOString()
@@ -444,6 +485,8 @@ export class DrifterGame {
     const active = ["playing", "paused", "crashing", "gameover"].includes(this.state);
     this.renderer.render({
       cars: active ? this.cars : this.ambientCars,
+      coinOrbs: active ? this.coinOrbs : [],
+      playerVehicle: this.vehicle,
       playerX: this.playerX,
       playerLean: this.playerLean,
       playerCrash: this.playerCrash,
@@ -454,7 +497,7 @@ export class DrifterGame {
       debugHitboxes: this.debugHitboxes,
       showPlayer: active,
       playerDepth: this.getPlayerDepth(),
-      playerHitboxHalfWidth: this.config.physics?.playerHitboxHalfWidth ?? 0.27,
+      playerHitboxHalfWidth: this.config.physics?.playerHitboxHalfWidth ?? 0.32,
       playerHitboxHalfDepth: this.config.physics?.playerHitboxHalfDepth ?? 0.045
     });
     requestAnimationFrame(this.loop);

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "game": {
     "title": "Drifter",
     "motto": "Swerve it",
@@ -96,5 +96,68 @@
       "scoreRate": 14,
       "steerResponsiveness": 10
     }
+  },
+  "economy": {
+    "scorePerCoin": 65,
+    "orbSpawnMinSeconds": 3.6,
+    "orbSpawnMaxSeconds": 5.4,
+    "orbSpawnChance": 0.54,
+    "maxOrbsOnRoad": 2,
+    "orbPickupHalfDepth": 0.065,
+    "orbPickupLaneDistance": 0.17,
+    "orbMagnetBonus": 0.24
+  },
+  "garage": {
+    "defaultCar": "drifter",
+    "cars": [
+      {
+        "id": "drifter",
+        "name": "DRIFTER",
+        "price": 0,
+        "paint": "#baff35",
+        "accent": "#efffcf",
+        "description": "The original ride. Balanced and ready for anything.",
+        "perkLabel": "BALANCED",
+        "handlingMultiplier": 1,
+        "coinMagnetRadius": 0,
+        "hornCooldownMultiplier": 1
+      },
+      {
+        "id": "comet",
+        "name": "COMET",
+        "price": 90,
+        "paint": "#63e5ff",
+        "accent": "#d7faff",
+        "description": "A lighter chassis responds faster to every steering input.",
+        "perkLabel": "+18% HANDLING",
+        "handlingMultiplier": 1.18,
+        "coinMagnetRadius": 0,
+        "hornCooldownMultiplier": 1
+      },
+      {
+        "id": "magnet",
+        "name": "MAGNET GT",
+        "price": 180,
+        "paint": "#c48cff",
+        "accent": "#f0ddff",
+        "description": "A tuned pickup field pulls coin orbs in from a little farther away.",
+        "perkLabel": "COIN MAGNET",
+        "handlingMultiplier": 1,
+        "coinMagnetRadius": 0.24,
+        "hornCooldownMultiplier": 1
+      },
+      {
+        "id": "hornet",
+        "name": "HORNET",
+        "price": 300,
+        "paint": "#ffb84d",
+        "accent": "#fff0c9",
+        "description": "A sharper horn system gets traffic moving again sooner.",
+        "perkLabel": "-28% HORN COOLDOWN",
+        "handlingMultiplier": 1.08,
+        "coinMagnetRadius": 0,
+        "hornCooldownMultiplier": 0.72
+      }
+    ]
   }
 }

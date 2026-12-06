@@ -38,3 +38,9 @@ Traffic behavior,Horn dodge,Nearby traffic swerves into another lane after a hor
 Easter egg,Outer-lane honk,Honking beside traffic in the far-left or far-right lane sends it off-road,Implemented,Is the secret reaction discoverable?
 Scoring,Near-miss false positives,Cap maximum bonus clearance below nominal adjacent-lane spacing,Revised,Does every awarded bonus correspond to a genuinely close pass?
 Road geometry,Lane width,Expand road margins slightly while preserving projected lane centres and car-to-lane scale,Revised,Do wider lanes feel easier to read?
+Economy,Score conversion,Every 65 score banks one coin during the run,Implemented,Is the score-to-coin rhythm rewarding?
+Collectibles,Coin orbs,Occasional randomized lane orbs reward deliberate lane changes with one coin,Implemented,Are orbs rare and reachable without feeling automatic?
+Progression,Garage,Spend saved coins to unlock and select cars with distinct handling perks,Implemented,Are prices and perks balanced?
+Vehicles,Comet,Unlockable car with 18 percent faster handling,Implemented,Does Comet feel more responsive?
+Vehicles,Magnet GT,Unlockable car with a wider coin pickup radius,Implemented,Does the orb magnet feel helpful but fair?
+Vehicles,Hornet,Unlockable car with a shorter horn cooldown,Implemented,Does the horn perk feel useful?

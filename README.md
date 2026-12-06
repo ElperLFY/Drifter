@@ -17,10 +17,10 @@ Open http://localhost:8000. The game uses JavaScript modules and fetches JSON co
 - index.html — game shell, menu, difficulty picker, HUD and overlays.
 - src/css/style.css — green, white and black visual identity; angled and rounded UI.
 - src/js/main.js — UI events, run-specific steering selection, settings and local statistics.
-- src/js/game.js — game state, traffic spawning, steering, FPS cap, hitboxes, crash response and scoring.
-- src/js/renderer.js — canvas-based perspective road, centered vehicle sprites, drift and hitbox drawing. The road is slightly wider to give each lane more room.
+- src/js/game.js — game state, traffic and coin-orb spawning, steering, car perks, FPS cap, hitboxes, crash response and scoring.
+- src/js/renderer.js — canvas-based perspective road, traffic, collectible coin orbs, selected vehicle paint, drift and hitbox drawing. The road is slightly wider to give each lane more room.
 - data/difficulty.json — difficulty, steering, performance and collision tuning values.
-- data/stats.json — fresh-install statistics schema/defaults.
+- data/stats.json — fresh-install statistics, wallet and garage ownership defaults.
 - design/gameplay.csv — design decisions and feedback checklist.
 
 ## Steering
@@ -47,6 +47,13 @@ The selected FPS limit, FPS-counter preference and steering style are saved in b
 - B: toggle hitbox debug outlines during a run.
 - In tap mode, swipe left or right on touch screens.
 - In hold mode, press and hold either half of the screen to steer; drag across the centre to switch sides.
+
+## Coins and garage
+
+- Every 65 score earns 1 coin during the run. Near-miss score is included in that total.
+- Gold coin orbs appear occasionally in a randomly selected, clearer lane. Aim for an orb to collect 1 extra coin.
+- Open the Garage from the main menu to buy and select cars. Unlocks and the coin wallet are saved in local browser stats.
+- Comet improves handling, Magnet GT attracts nearby coin orbs, and Hornet reduces the horn cooldown.
 
 ## Near misses and horn
 
