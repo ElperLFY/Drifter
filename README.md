@@ -18,7 +18,7 @@ Open http://localhost:8000. The game uses JavaScript modules and fetches JSON co
 - src/css/style.css — green, white and black visual identity; angled and rounded UI.
 - src/js/main.js — UI events, run-specific steering selection, settings and local statistics.
 - src/js/game.js — game state, traffic spawning, steering, FPS cap, hitboxes, crash response and scoring.
-- src/js/renderer.js — canvas-based perspective road, centered vehicle sprites, drift and hitbox drawing.
+- src/js/renderer.js — canvas-based perspective road, centered vehicle sprites, drift and hitbox drawing. The road is slightly wider to give each lane more room.
 - data/difficulty.json — difficulty, steering, performance and collision tuning values.
 - data/stats.json — fresh-install statistics schema/defaults.
 - design/gameplay.csv — design decisions and feedback checklist.
@@ -50,7 +50,7 @@ The selected FPS limit, FPS-counter preference and steering style are saved in b
 
 ## Near misses and horn
 
-- Passing traffic with a small but safe gap awards a one-time bonus: +90 for the closest shave, +60 for a tight pass, or +30 for a wider near miss.
+- Passing traffic with a genuinely small but safe gap awards a one-time bonus: +90 for the closest shave, +60 for a tight pass, or +30 for a wider near miss. A car staying centred in an adjacent lane does not count; the +30 threshold is capped below the normal gap between lanes.
 - Press Space or H, or tap the on-screen HONK button, to honk at the nearest nearby car. It swerves into another lane.
 - Easter egg: when driving in the far-left or far-right lane, honking a nearby car in that same outer lane sends it swerving off the road.
 

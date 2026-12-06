@@ -36,3 +36,5 @@ Scoring,Near-miss bonus,Reward safe close passes with +30 +60 or +90 based on hi
 Controls,Horn,Space or H plus an on-screen touch button,Implemented,Is honking quick and intuitive?
 Traffic behavior,Horn dodge,Nearby traffic swerves into another lane after a horn,Implemented,Does the evasion feel obvious but fair?
 Easter egg,Outer-lane honk,Honking beside traffic in the far-left or far-right lane sends it off-road,Implemented,Is the secret reaction discoverable?
+Scoring,Near-miss false positives,Cap maximum bonus clearance below nominal adjacent-lane spacing,Revised,Does every awarded bonus correspond to a genuinely close pass?
+Road geometry,Lane width,Expand road margins slightly while preserving projected lane centres and car-to-lane scale,Revised,Do wider lanes feel easier to read?

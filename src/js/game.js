@@ -248,8 +248,12 @@ export class DrifterGame {
     if (car.nearMissAwarded || !Number.isFinite(clearance)) return;
     const physics = this.config.physics || {};
     const close = physics.nearMissCloseClearance ?? 0.08;
-    const medium = physics.nearMissMediumClearance ?? 0.20;
-    const maximum = physics.nearMissMaxClearance ?? 0.42;
+    const medium = physics.nearMissMediumClearance ?? 0.13;
+    const configuredMaximum = physics.nearMissMaxClearance ?? 0.26;
+    const playerHalfWidth = physics.playerHitboxHalfWidth ?? 0.32;
+    const adjacentLaneClearance = Math.max(0, 1 - playerHalfWidth - car.hitbox.halfWidth);
+    // A car centred in the neighbouring lane must never count as a near miss.
+    const maximum = Math.min(configuredMaximum, adjacentLaneClearance * 0.8);
     let points = 0;
 
     if (clearance <= close) points = physics.nearMissClosePoints ?? 90;

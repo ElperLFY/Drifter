@@ -19,8 +19,8 @@ export class RoadRenderer {
   roadAt(t) {
     const yTop = this.height * 0.19;
     const center = this.width * 0.5;
-    const topHalf = this.width * 0.105;
-    const bottomHalf = this.width * (this.width < 700 ? 0.48 : 0.40);
+    const topHalf = this.width * 0.112;
+    const bottomHalf = this.width * (this.width < 700 ? 0.49 : 0.42);
     const depth = Math.max(0, Math.min(1.15, t));
     return {
       y: yTop + (this.height - yTop) * depth,

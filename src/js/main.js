@@ -82,7 +82,7 @@ async function boot() {
     performance: { defaultFPSLimit: 60 },
     physics: {
       holdSteerSpeed: 3.5, steerAcceleration: 20, playerDepth: 0.78,
-      nearMissCloseClearance: 0.08, nearMissMediumClearance: 0.20, nearMissMaxClearance: 0.42,
+      nearMissCloseClearance: 0.05, nearMissMediumClearance: 0.13, nearMissMaxClearance: 0.26,
       nearMissClosePoints: 90, nearMissMediumPoints: 60, nearMissOuterPoints: 30,
       hornCooldownSeconds: 0.65, hornReactionDepth: 0.26, hornReactionLaneDistance: 1.25,
       hornLaneSwerveSeconds: 0.5, hornOffRoadSwerveSeconds: 0.78, hornOffRoadOffset: 0.82,
