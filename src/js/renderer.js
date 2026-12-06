@@ -369,15 +369,22 @@ export class RoadRenderer {
     ctx.ellipse(45, 114, 48, 14, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Tyres and sidewalls.
-    ctx.fillStyle = "#020302";
-    ctx.beginPath();
-    ctx.roundRect(1, 37, 12, 49, 5);
-    ctx.roundRect(77, 37, 12, 49, 5);
-    ctx.fill();
-    ctx.fillStyle = "#687166";
-    ctx.fillRect(4, 48, 3, 23);
-    ctx.fillRect(83, 48, 3, 23);
+    // Four compact tyres: a separate front pair and rear pair.
+    // Each wheel stays small relative to the 90 x 122 body silhouette.
+    const wheels = [
+      { x: 4, y: 25 }, { x: 74, y: 25 },
+      { x: 4, y: 78 }, { x: 74, y: 78 }
+    ];
+    for (const wheel of wheels) {
+      ctx.fillStyle = "#020302";
+      ctx.beginPath();
+      ctx.roundRect(wheel.x, wheel.y, 12, 21, 4);
+      ctx.fill();
+      ctx.fillStyle = "#687166";
+      ctx.fillRect(wheel.x + 4, wheel.y + 6, 4, 9);
+      ctx.fillStyle = "rgba(255,255,255,.16)";
+      ctx.fillRect(wheel.x + 2, wheel.y + 4, 1, 12);
+    }
 
     // Sculpted body.
     const body = ctx.createLinearGradient(0, 8, 90, 118);
@@ -437,13 +444,13 @@ export class RoadRenderer {
     ctx.fillStyle = "rgba(255,255,255,.18)";
     ctx.fillRect(19, 70, 52, 2);
 
-    // Forward-facing headlights sit at the far end of each car.
+    // Headlights sit on the nose, inside the front corners (not out by the mirrors).
     ctx.shadowColor = "#fff1c2";
-    ctx.shadowBlur = 7;
+    ctx.shadowBlur = 6;
     ctx.fillStyle = "#fff6d8";
     ctx.beginPath();
-    ctx.roundRect(11, 9, 15, 5, 2);
-    ctx.roundRect(64, 9, 15, 5, 2);
+    ctx.roundRect(22, 3, 14, 4, 2);
+    ctx.roundRect(54, 3, 14, 4, 2);
     ctx.fill();
     ctx.shadowBlur = 0;
 
