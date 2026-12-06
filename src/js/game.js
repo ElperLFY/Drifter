@@ -492,6 +492,7 @@ export class DrifterGame {
       playerCrash: this.playerCrash,
       motion: this.motion,
       time: now / 1000,
+      biomeTime: active ? this.elapsed : this.motion * 5,
       flash: this.flash,
       particles: this.particles,
       debugHitboxes: this.debugHitboxes,

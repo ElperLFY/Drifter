@@ -44,3 +44,6 @@ Progression,Garage,Spend saved coins to unlock and select cars with distinct han
 Vehicles,Comet,Unlockable car with 18 percent faster handling,Implemented,Does Comet feel more responsive?
 Vehicles,Magnet GT,Unlockable car with a wider coin pickup radius,Implemented,Does the orb magnet feel helpful but fair?
 Vehicles,Hornet,Unlockable car with a shorter horn cooldown,Implemented,Does the horn perk feel useful?
+Visuals,Road surface,Use natural asphalt grey with conventional light lane markings and neutral road edges,Implemented,Does the road read like a normal roadway?
+Visuals,Biome cycle,Transition scenery and sky through city forest desert alpine and coast environments,Implemented,Do the biomes feel distinct and transition smoothly?
+Vehicles,Traffic orientation,Front headlights point up-road while red rear lamps face the player,Revised,Is the traffic direction immediately clear?

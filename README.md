@@ -18,7 +18,7 @@ Open http://localhost:8000. The game uses JavaScript modules and fetches JSON co
 - src/css/style.css — green, white and black visual identity; angled and rounded UI.
 - src/js/main.js — UI events, run-specific steering selection, settings and local statistics.
 - src/js/game.js — game state, traffic and coin-orb spawning, steering, car perks, FPS cap, hitboxes, crash response and scoring.
-- src/js/renderer.js — canvas-based perspective road, traffic, collectible coin orbs, selected vehicle paint, drift and hitbox drawing. The road is slightly wider to give each lane more room.
+- src/js/renderer.js — canvas-based perspective road, changing biomes, neutral asphalt markings, traffic, collectible coin orbs, selected vehicle paint, drift and hitbox drawing.
 - data/difficulty.json — difficulty, steering, performance and collision tuning values.
 - data/stats.json — fresh-install statistics, wallet and garage ownership defaults.
 - design/gameplay.csv — design decisions and feedback checklist.
@@ -81,3 +81,9 @@ Edit data/difficulty.json to adjust steering speed, collision hitbox dimensions,
 - The sprite anchor is the centre of its rear axle / contact edge.
 - On narrow screens the player is placed higher in the viewport; collision depth uses that exact same value.
 - The gameplay vignette overlay has been removed completely.
+
+## Road biomes and vehicle orientation
+
+- The road uses a neutral asphalt palette with conventional high-contrast lane markings.
+- Environments cycle through city, forest, desert, alpine and coastal scenery, with gradual colour transitions.
+- Traffic cars have forward headlights at the far end and red rear lamps/bumper at the near end, so the rear faces the player as traffic travels up the road.

@@ -1,3 +1,11 @@
+const ROAD_BIOMES = [
+  {name:"CITY",scenery:"city",skyTop:"#9eb9ca",skyBottom:"#e6d9c4",ground:"#7c8b70",horizon:"#78858a",roadTop:"#555b60",roadBottom:"#3c4146",marking:"#f5f2e8",edge:"#e5e3d9",foliage:"#4f6951",foliageLight:"#82966a",trunk:"#695947",rock:"#879195",haze:"rgba(233,220,193,.20)"},
+  {name:"FOREST",scenery:"pine",skyTop:"#8eb5bb",skyBottom:"#d6e0c8",ground:"#617d50",horizon:"#3e614b",roadTop:"#555b5d",roadBottom:"#343b3c",marking:"#f1efe4",edge:"#e7e6dc",foliage:"#315b3c",foliageLight:"#648954",trunk:"#594b38",rock:"#728477",haze:"rgba(207,226,194,.20)"},
+  {name:"DESERT",scenery:"cactus",skyTop:"#8ec1d2",skyBottom:"#f2c58d",ground:"#c6a16c",horizon:"#b68158",roadTop:"#626165",roadBottom:"#414044",marking:"#fff0c8",edge:"#f6e1ba",foliage:"#4d784b",foliageLight:"#91a05d",trunk:"#76583d",rock:"#b98357",haze:"rgba(255,220,167,.24)"},
+  {name:"ALPINE",scenery:"pine",skyTop:"#8daec5",skyBottom:"#e0e9ed",ground:"#b9c9cd",horizon:"#718b9b",roadTop:"#59636a",roadBottom:"#3e474d",marking:"#ffffff",edge:"#f1f5f4",foliage:"#3f665e",foliageLight:"#8ba9a4",trunk:"#655e51",rock:"#879ca5",haze:"rgba(235,245,248,.30)"},
+  {name:"COAST",scenery:"palm",skyTop:"#65b8d0",skyBottom:"#d9e8d9",ground:"#8fb69b",horizon:"#5b9e9a",roadTop:"#565e61",roadBottom:"#394246",marking:"#fff8e9",edge:"#eff3e8",foliage:"#347a5c",foliageLight:"#80ad72",trunk:"#846344",rock:"#a1ae9b",haze:"rgba(211,238,222,.22)"}
+];
+
 export class RoadRenderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -47,17 +55,17 @@ export class RoadRenderer {
   render(scene) {
     const ctx = this.ctx, w = this.width, h = this.height;
     const motion = scene.motion || 0, time = scene.time || 0;
+    const biome = this.getBiome(scene.biomeTime ?? 0);
     ctx.clearRect(0, 0, w, h);
-    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.58);
-    sky.addColorStop(0, "#050906");
-    sky.addColorStop(0.52, "#111b12");
-    sky.addColorStop(1, "#263124");
+    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.68);
+    sky.addColorStop(0, biome.skyTop);
+    sky.addColorStop(1, biome.skyBottom);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
-
-    this.drawSkyline(ctx, motion, time);
-    this.drawRoad(ctx, motion);
-    this.drawScenery(ctx, motion);
+    this.drawBiomeGround(ctx, biome);
+    this.drawSkyline(ctx, motion, time, biome);
+    this.drawRoad(ctx, motion, biome);
+    this.drawScenery(ctx, motion, biome);
 
     const cars = [...(scene.cars || [])].sort((a, b) => a.progress - b.progress);
     for (const car of cars) {
@@ -130,36 +138,87 @@ export class RoadRenderer {
     ctx.fillStyle="#fff8d5"; ctx.beginPath(); ctx.arc(-radius*0.27,-radius*0.28,radius*0.18,0,Math.PI*2); ctx.fill(); ctx.restore();
   }
 
-  drawSkyline(ctx, motion, time) {
-    const w = this.width, h = this.height, horizon = h * 0.2;
-    ctx.fillStyle = "#080d09";
-    let x = -24;
-    let index = 0;
-    while (x < w + 35) {
-      const width = 25 + ((index * 17 + 41) % 29);
-      const height = 28 + ((index * 31 + 17) % 72);
-      ctx.fillRect(x, horizon - height, width, height + 5);
-      if (width > 39) {
-        for (let wy = horizon - height + 10; wy < horizon - 7; wy += 13) {
-          ctx.fillStyle = (index + Math.floor(wy)) % 3 === 0 ? "rgba(186,255,53,.28)" : "rgba(245,250,242,.12)";
-          ctx.fillRect(x + 7, wy, 3, 4);
-          ctx.fillRect(x + 17, wy, 3, 4);
-        }
-        ctx.fillStyle = "#080d09";
-      }
-      x += width + 5;
-      index += 1;
-    }
-    const haze = ctx.createLinearGradient(0, horizon - 45, 0, horizon + 72);
-    haze.addColorStop(0, "rgba(10,18,10,0)");
-    haze.addColorStop(1, "rgba(186,255,53,.09)");
-    ctx.fillStyle = haze;
-    ctx.fillRect(0, horizon - 55, w, 130);
-    ctx.fillStyle = "rgba(186,255,53,.08)";
-    ctx.fillRect(0, horizon + Math.sin(time * 0.4 + motion) * 2, w, 1);
+  getBiome(time = 0) {
+    const cycleSeconds = 36;
+    const elapsed = Math.max(0, time);
+    const index = Math.floor(elapsed / cycleSeconds) % ROAD_BIOMES.length;
+    const nextIndex = (index + 1) % ROAD_BIOMES.length;
+    const localTime = elapsed % cycleSeconds;
+    const blendStart = 30;
+    const rawBlend = Math.max(0, Math.min(1, (localTime - blendStart) / (cycleSeconds - blendStart)));
+    const blend = rawBlend * rawBlend * (3 - 2 * rawBlend);
+    const current = ROAD_BIOMES[index], next = ROAD_BIOMES[nextIndex];
+    const mixed = { ...current, scenery: blend < 0.5 ? current.scenery : next.scenery };
+    const colorKeys = ["skyTop","skyBottom","ground","horizon","roadTop","roadBottom","marking","edge","foliage","foliageLight","trunk","rock"];
+    for (const key of colorKeys) mixed[key] = this.mixColor(current[key], next[key], blend);
+    mixed.haze = blend < 0.5 ? current.haze : next.haze;
+    mixed.name = blend < 0.5 ? current.name : next.name;
+    return mixed;
   }
 
-  drawRoad(ctx, motion) {
+  mixColor(first, second, amount) {
+    const a = first.match(/[a-f0-9]{2}/gi).map(value => parseInt(value, 16));
+    const b = second.match(/[a-f0-9]{2}/gi).map(value => parseInt(value, 16));
+    const channels = a.map((value, index) => Math.round(value + (b[index] - value) * amount));
+    return "#" + channels.map(value => value.toString(16).padStart(2, "0")).join("");
+  }
+
+  drawBiomeGround(ctx, biome) {
+    const horizon = this.height * 0.2;
+    const ground = ctx.createLinearGradient(0, horizon, 0, this.height);
+    ground.addColorStop(0, biome.ground);
+    ground.addColorStop(1, this.mixColor(biome.ground, "#31383a", 0.18));
+    ctx.fillStyle = ground;
+    ctx.fillRect(0, horizon, this.width, this.height - horizon);
+  }
+
+  drawSkyline(ctx, motion, time, biome) {
+    const w = this.width, h = this.height, horizon = h * 0.2;
+    if (biome.scenery === "city") {
+      let x = -24, index = 0;
+      while (x < w + 35) {
+        const width = 25 + ((index * 17 + 41) % 29);
+        const height = 28 + ((index * 31 + 17) % 72);
+        ctx.fillStyle = index % 2 ? "#65747b" : "#718087";
+        ctx.fillRect(x, horizon - height, width, height + 5);
+        if (width > 39) {
+          ctx.fillStyle = "rgba(255,233,174,.42)";
+          for (let wy = horizon - height + 10; wy < horizon - 7; wy += 13) {
+            ctx.fillRect(x + 7, wy, 3, 4);
+            ctx.fillRect(x + 17, wy, 3, 4);
+          }
+        }
+        x += width + 5;
+        index += 1;
+      }
+    } else {
+      ctx.fillStyle = biome.horizon;
+      ctx.beginPath();
+      ctx.moveTo(0, horizon + 8);
+      for (let x = 0; x <= w + 50; x += 50) {
+        const wave = Math.sin(x * 0.013 + time * 0.035) * 12 + Math.cos(x * 0.027) * 7;
+        const peak = biome.scenery === "cactus" ? 22 : biome.scenery === "pine" ? 58 : 34;
+        ctx.lineTo(x, horizon - peak - wave);
+        ctx.lineTo(x + 25, horizon - 8 + wave * 0.25);
+      }
+      ctx.lineTo(w, horizon + 25); ctx.lineTo(0, horizon + 25); ctx.closePath(); ctx.fill();
+      if (biome.name === "ALPINE") {
+        ctx.fillStyle = "rgba(245,250,250,.72)";
+        for (let x = 15; x < w; x += 110) {
+          const peakY = horizon - 55 - Math.sin(x * 0.013 + time * 0.035) * 12;
+          ctx.beginPath(); ctx.moveTo(x, peakY); ctx.lineTo(x + 12, peakY + 25); ctx.lineTo(x - 9, peakY + 25); ctx.closePath(); ctx.fill();
+        }
+      }
+    }
+    const haze = ctx.createLinearGradient(0, horizon - 45, 0, horizon + 72);
+    haze.addColorStop(0, "rgba(255,255,255,0)");
+    haze.addColorStop(1, biome.haze);
+    ctx.fillStyle = haze; ctx.fillRect(0, horizon - 55, w, 130);
+    ctx.fillStyle = "rgba(255,255,255,.18)";
+    ctx.fillRect(0, horizon + Math.sin(time * 0.4 + motion) * 1.5, w, 1);
+  }
+
+  drawRoad(ctx, motion, biome) {
     const h = this.height, top = this.roadAt(0), bottom = this.roadAt(1.12);
     ctx.beginPath();
     ctx.moveTo(top.left, top.y);
@@ -168,8 +227,8 @@ export class RoadRenderer {
     ctx.lineTo(bottom.left, bottom.y);
     ctx.closePath();
     const asphalt = ctx.createLinearGradient(0, top.y, 0, h);
-    asphalt.addColorStop(0, "#20261f");
-    asphalt.addColorStop(1, "#090d0a");
+    asphalt.addColorStop(0, biome.roadTop);
+    asphalt.addColorStop(1, biome.roadBottom);
     ctx.fillStyle = asphalt;
     ctx.fill();
 
@@ -182,10 +241,10 @@ export class RoadRenderer {
     ctx.closePath();
     ctx.clip();
 
-    const glow = ctx.createLinearGradient(this.width * 0.5, 0, this.width * 0.5, h);
-    glow.addColorStop(0, "rgba(186,255,53,.015)");
-    glow.addColorStop(1, "rgba(186,255,53,.055)");
-    ctx.fillStyle = glow;
+    const roadLight = ctx.createLinearGradient(this.width * 0.5, 0, this.width * 0.5, h);
+    roadLight.addColorStop(0, "rgba(255,255,255,.015)");
+    roadLight.addColorStop(1, "rgba(0,0,0,.07)");
+    ctx.fillStyle = roadLight;
     ctx.fillRect(0, top.y, this.width, h - top.y);
 
     for (let boundary = 1; boundary <= 2; boundary++) {
@@ -196,7 +255,7 @@ export class RoadRenderer {
         const xa = this.roadXAtFraction(boundary / 3, t0);
         const xb = this.roadXAtFraction(boundary / 3, t1);
         const thickness = 1.1 + t0 * 3.2;
-        ctx.fillStyle = "rgba(244,249,239," + (0.32 + t0 * 0.32) + ")";
+        ctx.fillStyle = biome.marking;
         ctx.beginPath();
         ctx.moveTo(xa - thickness / 2, a.y);
         ctx.lineTo(xa + thickness / 2, a.y);
@@ -215,7 +274,7 @@ export class RoadRenderer {
     ctx.restore();
 
     ctx.lineWidth = 2.2;
-    ctx.strokeStyle = "rgba(186,255,53,.64)";
+    ctx.strokeStyle = biome.edge;
     ctx.beginPath();
     ctx.moveTo(top.left, top.y);
     ctx.lineTo(bottom.left, bottom.y);
@@ -232,23 +291,51 @@ export class RoadRenderer {
     ctx.stroke();
   }
 
-  drawScenery(ctx, motion) {
+  drawScenery(ctx, motion, biome) {
     for (let side = 0; side < 2; side++) {
-      for (let i = 0; i < 7; i++) {
-        const t = ((i / 7 + (motion * 0.44 % 1)) % 1) * 1.06;
-        const road = this.roadAt(t), scale = 0.18 + t * 0.92;
+      for (let i = 0; i < 8; i++) {
+        const t = ((i / 8 + (motion * 0.44 % 1)) % 1) * 1.06;
+        const road = this.roadAt(t), scale = 0.20 + t * 0.95;
         const x = side === 0 ? road.left - 43 * scale : road.right + 43 * scale;
-        const y = road.y, trunkH = 24 * scale, crown = 13 * scale;
-        ctx.fillStyle = "rgba(0,0,0,.68)";
-        ctx.fillRect(x - 2 * scale, y - trunkH, 4 * scale, trunkH);
-        ctx.fillStyle = i % 2 ? "#172719" : "#1d2c1b";
-        ctx.beginPath();
-        ctx.arc(x, y - trunkH - crown * 0.35, crown, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "rgba(186,255,53,.17)";
-        ctx.beginPath();
-        ctx.arc(x - crown * 0.2, y - trunkH - crown * 0.65, crown * 0.43, 0, Math.PI * 2);
-        ctx.fill();
+        const y = road.y;
+        ctx.save();
+        if (biome.scenery === "city") {
+          const postH=37*scale; ctx.strokeStyle="#59636a"; ctx.lineWidth=2.4*scale;
+          ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,y-postH); ctx.lineTo(x+(side===0?13:-13)*scale,y-postH); ctx.stroke();
+          ctx.fillStyle="#f5e5b7"; ctx.shadowColor="#fff1bd"; ctx.shadowBlur=7*scale;
+          ctx.beginPath(); ctx.ellipse(x+(side===0?13:-13)*scale,y-postH,4.5*scale,2.8*scale,0,0,Math.PI*2); ctx.fill();
+        } else if (biome.scenery === "cactus") {
+          const cactusH=35*scale; ctx.strokeStyle="#557b4d"; ctx.lineWidth=5*scale; ctx.lineCap="round";
+          ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,y-cactusH);
+          ctx.moveTo(x,y-cactusH*.56); ctx.lineTo(x-8*scale,y-cactusH*.56); ctx.lineTo(x-8*scale,y-cactusH*.78);
+          ctx.moveTo(x,y-cactusH*.38); ctx.lineTo(x+9*scale,y-cactusH*.38); ctx.lineTo(x+9*scale,y-cactusH*.61); ctx.stroke();
+        } else if (biome.scenery === "palm") {
+          ctx.strokeStyle=biome.trunk; ctx.lineWidth=4*scale; ctx.beginPath();
+          ctx.moveTo(x,y); ctx.quadraticCurveTo(x+(side===0?5:-5)*scale,y-22*scale,x,y-40*scale); ctx.stroke();
+          ctx.strokeStyle=biome.foliage; ctx.lineWidth=3.5*scale;
+          for(let leaf=0;leaf<6;leaf++){
+            const angle=Math.PI*2*leaf/6; ctx.beginPath(); ctx.moveTo(x,y-40*scale);
+            ctx.quadraticCurveTo(x+Math.cos(angle)*13*scale,y-40*scale+Math.sin(angle)*12*scale,
+              x+Math.cos(angle)*24*scale,y-40*scale+Math.sin(angle)*20*scale); ctx.stroke();
+          }
+        } else {
+          const trunkH=(biome.name==="ALPINE"?36:27)*scale;
+          ctx.fillStyle=biome.trunk; ctx.fillRect(x-2*scale,y-trunkH*.25,4*scale,trunkH*.8);
+          ctx.fillStyle=i%2?biome.foliage:biome.foliageLight;
+          if(biome.name==="ALPINE"){
+            for(let tier=0;tier<3;tier++){
+              const tierY=y-trunkH+tier*9*scale; ctx.beginPath();
+              ctx.moveTo(x,tierY-17*scale); ctx.lineTo(x-(13-tier*2)*scale,tierY+7*scale);
+              ctx.lineTo(x+(13-tier*2)*scale,tierY+7*scale); ctx.closePath(); ctx.fill();
+            }
+          } else {
+            const crown=14*scale; ctx.beginPath();
+            ctx.arc(x,y-trunkH,crown,0,Math.PI*2);
+            ctx.arc(x-crown*.62,y-trunkH+3*scale,crown*.68,0,Math.PI*2);
+            ctx.arc(x+crown*.62,y-trunkH+3*scale,crown*.68,0,Math.PI*2); ctx.fill();
+          }
+        }
+        ctx.restore();
       }
     }
   }
@@ -350,10 +437,20 @@ export class RoadRenderer {
     ctx.fillStyle = "rgba(255,255,255,.18)";
     ctx.fillRect(19, 70, 52, 2);
 
-    // LED tail lights, brighter when the body is jolted.
-    ctx.shadowColor = "#baff35";
-    ctx.shadowBlur = options.crash ? 14 : 4;
-    ctx.fillStyle = options.player ? "#caff70" : "#e4f2dc";
+    // Forward-facing headlights sit at the far end of each car.
+    ctx.shadowColor = "#fff1c2";
+    ctx.shadowBlur = 7;
+    ctx.fillStyle = "#fff6d8";
+    ctx.beginPath();
+    ctx.roundRect(11, 9, 15, 5, 2);
+    ctx.roundRect(64, 9, 15, 5, 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Red rear lamps face the player as traffic moves up the road.
+    ctx.shadowColor = "#ff3b32";
+    ctx.shadowBlur = options.crash ? 14 : 6;
+    ctx.fillStyle = "#f0443d";
     ctx.beginPath();
     ctx.roundRect(9, 87, 17, 7, 3);
     ctx.roundRect(64, 87, 17, 7, 3);
@@ -367,7 +464,7 @@ export class RoadRenderer {
     ctx.beginPath();
     ctx.roundRect(11, 101, 68, 11, 4);
     ctx.fill();
-    ctx.fillStyle = options.player ? (options.playerAccent || "#baff35") : "#aab5a5";
+    ctx.fillStyle = options.player ? (options.playerAccent || "#baff35") : "#7f2826";
     ctx.beginPath();
     ctx.roundRect(34, 103, 22, 3, 1.5);
     ctx.fill();
