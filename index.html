@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#090d14">
-  <meta name="description" content="Drifter — swerve through traffic and stay on the road.">
-  <title>Drifter — Traffic Run</title>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#050806">
+  <meta name="description" content="Drifter — Swerve it.">
+  <title>Drifter — Swerve It</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="src/css/style.css">
@@ -23,11 +23,18 @@
     <section class="screen menu-screen" id="menu-screen" aria-labelledby="main-title">
       <div class="menu-copy">
         <p class="eyebrow"><span class="eyebrow-line"></span>THE CITY IS YOURS</p>
-        <h1 id="main-title">FIND THE<br><span>GAP.</span></h1>
-        <p class="lead">Three lanes. Endless traffic.<br>One rule: don't let them catch you.</p>
+        <h1 id="main-title">SWERVE <span>IT.</span></h1>
+        <p class="lead">Find the gap. Feel the slide.<br>Make the road yours.</p>
         <div class="menu-actions">
           <button class="button button-primary" id="play-button" type="button"><span>PLAY</span><span class="button-arrow">↗</span></button>
           <button class="button button-quiet" id="how-button" type="button">HOW TO PLAY <span>＋</span></button>
+        </div>
+        <div class="steering-picker" aria-label="Steering mode">
+          <span class="steering-caption">STEERING STYLE</span>
+          <div class="mode-switch" role="group" aria-label="Choose steering style">
+            <button class="mode-option is-selected" data-steering-mode="tap" type="button" aria-pressed="true"><strong>TAP</strong><small>Lane to lane</small></button>
+            <button class="mode-option" data-steering-mode="hold" type="button" aria-pressed="false"><strong>HOLD</strong><small>Free swerve</small></button>
+          </div>
         </div>
         <p class="menu-footnote">A LITTLE RISK. A LOT OF ROAD.</p>
       </div>
@@ -36,9 +43,15 @@
 
     <section class="screen hud-screen is-hidden" id="hud-screen" aria-label="Run information">
       <div class="hud-card hud-score"><span class="hud-label">SCORE</span><strong id="score-value">00000</strong></div>
-      <div class="hud-center"><span class="live-dot"></span><span id="difficulty-label">CRUISE</span><span class="hud-divider">/</span><span id="speed-value">0 KM/H</span></div>
+      <div class="hud-center"><span class="live-dot"></span><span id="difficulty-label">RUSH</span><span class="hud-divider">/</span><span id="speed-value">0 KM/H</span><span class="hud-divider">/</span><span id="steering-hud-label">TAP</span></div>
       <button class="icon-button pause-button" id="pause-button" type="button" aria-label="Pause game" title="Pause (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
-      <div class="controls-hint" id="controls-hint">← → OR A / D TO SWERVE</div>
+      <div class="controls-hint" id="controls-hint">← → OR A / D TO CHANGE LANES</div>
+      <div class="debug-indicator is-hidden" id="debug-indicator">HITBOX DEBUG · B</div>
+      <div class="hold-controls is-hidden" id="hold-controls" aria-label="Hold to steer">
+        <button id="hold-left" type="button" aria-label="Hold to steer left">↶</button>
+        <span>HOLD TO SWERVE</span>
+        <button id="hold-right" type="button" aria-label="Hold to steer right">↷</button>
+      </div>
     </section>
 
     <section class="modal-layer is-hidden" id="difficulty-layer" aria-labelledby="difficulty-title">
@@ -77,14 +90,14 @@
       <div class="modal-panel compact-panel how-panel">
         <button class="modal-close" id="how-close" type="button" aria-label="Close instructions">×</button>
         <p class="eyebrow"><span class="eyebrow-line"></span>THE BASICS</p><h2 id="how-title">OWN YOUR <span>LANE.</span></h2>
-        <div class="instruction-row"><span class="key-pair"><kbd>←</kbd><kbd>→</kbd></span><div><strong>SWERVE</strong><small>Move one lane left or right.</small></div></div>
-        <div class="instruction-row"><span class="key-pair"><kbd>A</kbd><kbd>D</kbd></span><div><strong>ALTERNATIVE</strong><small>Same moves, different keys.</small></div></div>
+        <div class="instruction-row"><span class="key-pair"><kbd>←</kbd><kbd>→</kbd></span><div><strong>TAP MODE</strong><small>Each press moves one lane.</small></div></div>
+        <div class="instruction-row"><span class="key-pair"><kbd>A</kbd><kbd>D</kbd></span><div><strong>HOLD MODE</strong><small>Keep a key held to steer smoothly across the road.</small></div></div>
         <div class="instruction-row"><span class="key-pair"><kbd>ESC</kbd></span><div><strong>PAUSE</strong><small>Take a break whenever you need.</small></div></div>
-        <p class="touch-note">ON A PHONE? SWIPE LEFT OR RIGHT.</p>
+        <p class="touch-note">ON A PHONE? SWIPE IN TAP MODE OR HOLD THE ON-SCREEN ARROWS.</p>
         <button class="button button-primary full-button" id="how-play-button" type="button"><span>GOT IT — LET'S GO</span><span class="button-arrow">↗</span></button>
       </div>
     </section>
-    <footer class="bottom-bar"><span>DRIFTER <span class="bottom-muted">/ TRAFFIC RUN PROTOTYPE</span></span><span class="bottom-muted">BUILT TO BE TUNED</span></footer>
+    <footer class="bottom-bar"><span>DRIFTER <span class="bottom-muted">/ SWERVE IT</span></span><span class="bottom-muted">BUILT TO BE TUNED</span></footer>
   </main>
   <script type="module" src="src/js/main.js"></script>
 </body>

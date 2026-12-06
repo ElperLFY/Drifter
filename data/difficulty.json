@@ -1,17 +1,38 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "game": {
     "title": "Drifter",
+    "motto": "Swerve it",
     "lanes": 3,
     "view": "2.5D perspective",
+    "palette": {
+      "primaryGreen": "#baff35",
+      "white": "#f4f7f3",
+      "black": "#050806"
+    },
     "controls": {
-      "keyboard": {
-        "left": ["ArrowLeft", "A"],
-        "right": ["ArrowRight", "D"],
-        "pause": ["Escape"]
-      },
-      "touch": "Swipe left or right"
+      "tap": "Press left or right to move one lane",
+      "hold": "Hold left or right to continuously steer",
+      "pause": ["Escape"]
     }
+  },
+  "steering": {
+    "defaultMode": "tap",
+    "modes": ["tap", "hold"],
+    "holdDescription": "Continuous steering while the direction is held"
+  },
+  "physics": {
+    "playerDepth": 0.84,
+    "playerHitboxHalfWidth": 0.27,
+    "playerHitboxHalfDepth": 0.045,
+    "trafficHitboxHalfWidth": 0.27,
+    "trafficHitboxHalfDepth": 0.045,
+    "holdSteerSpeed": 2.15,
+    "steerAcceleration": 8,
+    "minPlayerX": -0.12,
+    "maxPlayerX": 2.12,
+    "crashAnimationSeconds": 0.95,
+    "collisionModel": "Axis-aligned overlap in lane-position and road-depth coordinates"
   },
   "difficulties": {
     "easy": {

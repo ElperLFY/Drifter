@@ -5,6 +5,7 @@ export class RoadRenderer {
     this.resize();
     window.addEventListener("resize", () => this.resize());
   }
+
   resize() {
     const rect = this.canvas.getBoundingClientRect();
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -14,90 +15,379 @@ export class RoadRenderer {
     this.canvas.height = Math.round(this.height * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
   }
+
   roadAt(t) {
-    const yTop = this.height * .19, center = this.width * .5;
-    const topHalf = this.width * .105, bottomHalf = this.width * (this.width < 700 ? .48 : .40);
+    const yTop = this.height * 0.19;
+    const center = this.width * 0.5;
+    const topHalf = this.width * 0.105;
+    const bottomHalf = this.width * (this.width < 700 ? 0.48 : 0.40);
     const depth = Math.max(0, Math.min(1.15, t));
-    return { y: yTop + (this.height - yTop) * depth, left: center - (topHalf + (bottomHalf - topHalf) * depth), right: center + (topHalf + (bottomHalf - topHalf) * depth) };
+    return {
+      y: yTop + (this.height - yTop) * depth,
+      left: center - (topHalf + (bottomHalf - topHalf) * depth),
+      right: center + (topHalf + (bottomHalf - topHalf) * depth)
+    };
   }
+
   laneX(lane, t) {
     const road = this.roadAt(t);
-    return road.left + (road.right - road.left) * ((lane + .5) / 3);
+    return road.left + (road.right - road.left) * ((lane + 0.5) / 3);
   }
+
   render(scene) {
-    const ctx = this.ctx, w = this.width, h = this.height, motion = scene.motion || 0;
+    const ctx = this.ctx, w = this.width, h = this.height;
+    const motion = scene.motion || 0, time = scene.time || 0;
     ctx.clearRect(0, 0, w, h);
-    const sky = ctx.createLinearGradient(0, 0, 0, h * .55);
-    sky.addColorStop(0, "#142432"); sky.addColorStop(.55, "#32434a"); sky.addColorStop(1, "#7b7767");
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
-    this.drawSkyline(ctx, motion); this.drawRoad(ctx, motion); this.drawScenery(ctx, motion);
+    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.58);
+    sky.addColorStop(0, "#050906");
+    sky.addColorStop(0.52, "#111b12");
+    sky.addColorStop(1, "#263124");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    this.drawSkyline(ctx, motion, time);
+    this.drawRoad(ctx, motion);
+    this.drawScenery(ctx, motion);
+
     const cars = [...(scene.cars || [])].sort((a, b) => a.progress - b.progress);
-    for (const car of cars) this.drawCar(ctx, this.laneX(car.lane, car.progress), this.roadAt(car.progress).y, this.carScale(car.progress), car.color, false, car.variant || 0);
-    if (scene.showPlayer) this.drawCar(ctx, this.laneX(scene.playerLane ?? 1, .82), this.roadAt(.82).y + 3, .92, "#c8ff4d", true, 0);
-    if (scene.flash > 0) { ctx.fillStyle = "rgba(255,70,55," + (scene.flash * .17) + ")"; ctx.fillRect(0, 0, w, h); }
+    for (const car of cars) {
+      const crash = car.crash;
+      const progress = car.progress;
+      const lane = car.lane + (crash?.offsetLane || 0);
+      const x = this.laneX(lane, progress);
+      const y = this.roadAt(progress).y;
+      const scale = this.carScale(progress);
+      const alpha = crash ? Math.max(0, 1 - crash.age * 0.9) : 1;
+      const rotation = crash ? crash.rotation : Math.sin(time * 1.6 + car.phase) * 0.014;
+      this.drawCar(ctx, x, y, scale, car.color, {
+        time, phase: car.phase, rotation, alpha, variant: car.variant, crash: Boolean(crash)
+      });
+      if (scene.debugHitboxes && !crash) this.drawHitbox(ctx, car.lane, progress, car.hitbox.halfWidth, car.hitbox.halfDepth, "#baff35");
+    }
+
+    const playerDepth = scene.playerDepth ?? 0.84;
+    const playerCrash = scene.playerCrash;
+    const playerLane = scene.playerX + (playerCrash?.offsetLane || 0);
+    const playerX = this.laneX(playerLane, playerDepth);
+    const playerY = this.roadAt(playerDepth).y + 4;
+    if (scene.playerLean && !playerCrash) this.drawSkid(ctx, playerX, playerY, scene.playerLean, time);
+    if (["playing", "paused", "crashing", "gameover"].includes(scene.state || "")) {
+      // Player rendering is driven by the caller's visible-car flag below.
+    }
+    if (scene.showPlayer !== false) {
+      this.drawCar(ctx, playerX, playerY, 1.18, "#baff35", {
+        time, phase: 0.4, rotation: playerCrash ? playerCrash.rotation : (scene.playerLean || 0),
+        alpha: 1, player: true, crash: Boolean(playerCrash)
+      });
+    }
+    for (const particle of (scene.particles || [])) {
+      const x = this.laneX(particle.x, particle.z);
+      const y = this.roadAt(particle.z).y;
+      const alpha = Math.max(0, Math.min(1, particle.life / 0.7));
+      ctx.fillStyle = "rgba(214,255,130," + alpha + ")";
+      ctx.beginPath();
+      ctx.arc(x, y, particle.size * (0.4 + particle.life), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (scene.debugHitboxes) {
+      this.drawHitbox(ctx, playerLane, playerDepth, scene.playerHitboxHalfWidth, scene.playerHitboxHalfDepth, "#ffffff");
+    }
+    if (scene.flash > 0) {
+      ctx.fillStyle = "rgba(186,255,53," + (scene.flash * 0.13) + ")";
+      ctx.fillRect(0, 0, w, h);
+    }
   }
-  drawSkyline(ctx, motion) {
-    const w = this.width, h = this.height, horizon = h * .2;
-    ctx.fillStyle = "#182630";
-    let x = -20;
+
+  drawSkyline(ctx, motion, time) {
+    const w = this.width, h = this.height, horizon = h * 0.2;
+    ctx.fillStyle = "#080d09";
+    let x = -24;
+    let index = 0;
     while (x < w + 35) {
-      const index = Math.floor((x + motion * 24) / 65), width = 25 + ((index * 17 + 41) % 29), height = 28 + ((index * 31 + 17) % 72);
+      const width = 25 + ((index * 17 + 41) % 29);
+      const height = 28 + ((index * 31 + 17) % 72);
       ctx.fillRect(x, horizon - height, width, height + 5);
       if (width > 39) {
-        ctx.fillStyle = "rgba(200,255,77,.12)";
-        for (let wy = horizon - height + 10; wy < horizon - 7; wy += 13) { ctx.fillRect(x + 7, wy, 3, 4); ctx.fillRect(x + 17, wy, 3, 4); }
-        ctx.fillStyle = "#182630";
+        for (let wy = horizon - height + 10; wy < horizon - 7; wy += 13) {
+          ctx.fillStyle = (index + Math.floor(wy)) % 3 === 0 ? "rgba(186,255,53,.28)" : "rgba(245,250,242,.12)";
+          ctx.fillRect(x + 7, wy, 3, 4);
+          ctx.fillRect(x + 17, wy, 3, 4);
+        }
+        ctx.fillStyle = "#080d09";
       }
       x += width + 5;
+      index += 1;
     }
-    const haze = ctx.createLinearGradient(0, horizon - 50, 0, horizon + 65);
-    haze.addColorStop(0, "rgba(22,34,41,0)"); haze.addColorStop(1, "rgba(180,164,128,.2)");
-    ctx.fillStyle = haze; ctx.fillRect(0, horizon - 55, w, 130);
+    const haze = ctx.createLinearGradient(0, horizon - 45, 0, horizon + 72);
+    haze.addColorStop(0, "rgba(10,18,10,0)");
+    haze.addColorStop(1, "rgba(186,255,53,.09)");
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, horizon - 55, w, 130);
+    ctx.fillStyle = "rgba(186,255,53,.08)";
+    ctx.fillRect(0, horizon + Math.sin(time * 0.4 + motion) * 2, w, 1);
   }
+
   drawRoad(ctx, motion) {
     const h = this.height, top = this.roadAt(0), bottom = this.roadAt(1.12);
-    ctx.beginPath(); ctx.moveTo(top.left, top.y); ctx.lineTo(top.right, top.y); ctx.lineTo(bottom.right, bottom.y); ctx.lineTo(bottom.left, bottom.y); ctx.closePath();
+    ctx.beginPath();
+    ctx.moveTo(top.left, top.y);
+    ctx.lineTo(top.right, top.y);
+    ctx.lineTo(bottom.right, bottom.y);
+    ctx.lineTo(bottom.left, bottom.y);
+    ctx.closePath();
     const asphalt = ctx.createLinearGradient(0, top.y, 0, h);
-    asphalt.addColorStop(0, "#343a3c"); asphalt.addColorStop(1, "#202629"); ctx.fillStyle = asphalt; ctx.fill();
-    ctx.save(); ctx.beginPath(); ctx.moveTo(top.left, top.y); ctx.lineTo(top.right, top.y); ctx.lineTo(bottom.right, bottom.y); ctx.lineTo(bottom.left, bottom.y); ctx.closePath(); ctx.clip();
-    const glow = ctx.createLinearGradient(this.width * .5, 0, this.width * .5, h);
-    glow.addColorStop(0, "rgba(255,255,255,.01)"); glow.addColorStop(1, "rgba(255,255,255,.035)"); ctx.fillStyle = glow; ctx.fillRect(0, top.y, this.width, h - top.y);
+    asphalt.addColorStop(0, "#20261f");
+    asphalt.addColorStop(1, "#090d0a");
+    ctx.fillStyle = asphalt;
+    ctx.fill();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(top.left, top.y);
+    ctx.lineTo(top.right, top.y);
+    ctx.lineTo(bottom.right, bottom.y);
+    ctx.lineTo(bottom.left, bottom.y);
+    ctx.closePath();
+    ctx.clip();
+
+    const glow = ctx.createLinearGradient(this.width * 0.5, 0, this.width * 0.5, h);
+    glow.addColorStop(0, "rgba(186,255,53,.015)");
+    glow.addColorStop(1, "rgba(186,255,53,.055)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, top.y, this.width, h - top.y);
+
     for (let boundary = 1; boundary <= 2; boundary++) {
       for (let i = 0; i < 15; i++) {
-        const t0 = ((i / 15 + (motion % 1)) % 1) * 1.04, t1 = Math.min(1.14, t0 + .026 + t0 * .015), a = this.roadAt(t0), b = this.roadAt(t1);
-        const xa = a.left + (a.right - a.left) * boundary / 3, xb = b.left + (b.right - b.left) * boundary / 3, thickness = 1 + t0 * 3.2;
-        ctx.fillStyle = "rgba(236,239,222," + (.32 + t0 * .22) + ")";
-        ctx.beginPath(); ctx.moveTo(xa - thickness / 2, a.y); ctx.lineTo(xa + thickness / 2, a.y); ctx.lineTo(xb + thickness, b.y); ctx.lineTo(xb - thickness, b.y); ctx.closePath(); ctx.fill();
+        const t0 = ((i / 15 + (motion % 1)) % 1) * 1.04;
+        const t1 = Math.min(1.14, t0 + 0.026 + t0 * 0.015);
+        const a = this.roadAt(t0), b = this.roadAt(t1);
+        const xa = a.left + (a.right - a.left) * boundary / 3;
+        const xb = b.left + (b.right - b.left) * boundary / 3;
+        const thickness = 1.1 + t0 * 3.2;
+        ctx.fillStyle = "rgba(244,249,239," + (0.32 + t0 * 0.32) + ")";
+        ctx.beginPath();
+        ctx.moveTo(xa - thickness / 2, a.y);
+        ctx.lineTo(xa + thickness / 2, a.y);
+        ctx.lineTo(xb + thickness, b.y);
+        ctx.lineTo(xb - thickness, b.y);
+        ctx.closePath();
+        ctx.fill();
       }
     }
     for (let i = 0; i < 13; i++) {
-      const t = ((i / 13 + (motion * .8 % 1)) % 1) * 1.08, r = this.roadAt(t);
-      ctx.fillStyle = "rgba(8,12,14," + (.03 + t * .035) + ")"; ctx.fillRect(r.left, r.y, r.right - r.left, Math.max(1, t * 2));
+      const t = ((i / 13 + (motion * 0.8 % 1)) % 1) * 1.08;
+      const r = this.roadAt(t);
+      ctx.fillStyle = "rgba(0,0,0," + (0.035 + t * 0.045) + ")";
+      ctx.fillRect(r.left, r.y, r.right - r.left, Math.max(1, t * 2));
     }
     ctx.restore();
-    ctx.strokeStyle = "#d6d2b2"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(top.left, top.y); ctx.lineTo(bottom.left, bottom.y); ctx.moveTo(top.right, top.y); ctx.lineTo(bottom.right, bottom.y); ctx.stroke();
+
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = "rgba(186,255,53,.64)";
+    ctx.beginPath();
+    ctx.moveTo(top.left, top.y);
+    ctx.lineTo(bottom.left, bottom.y);
+    ctx.moveTo(top.right, top.y);
+    ctx.lineTo(bottom.right, bottom.y);
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(247,251,242,.32)";
+    ctx.beginPath();
+    ctx.moveTo(top.left + 4, top.y);
+    ctx.lineTo(bottom.left + 7, bottom.y);
+    ctx.moveTo(top.right - 4, top.y);
+    ctx.lineTo(bottom.right - 7, bottom.y);
+    ctx.stroke();
   }
+
   drawScenery(ctx, motion) {
-    for (let side = 0; side < 2; side++) for (let i = 0; i < 7; i++) {
-      const t = ((i / 7 + (motion * .44 % 1)) % 1) * 1.06, road = this.roadAt(t), scale = .18 + t * .92;
-      const x = side === 0 ? road.left - 43 * scale : road.right + 43 * scale, y = road.y, trunkH = 24 * scale, crown = 13 * scale;
-      ctx.fillStyle = "rgba(9,20,20,.55)"; ctx.fillRect(x - 2 * scale, y - trunkH, 4 * scale, trunkH);
-      ctx.fillStyle = i % 2 ? "#243b38" : "#304b42"; ctx.beginPath(); ctx.arc(x, y - trunkH - crown * .35, crown, 0, Math.PI * 2); ctx.fill();
+    for (let side = 0; side < 2; side++) {
+      for (let i = 0; i < 7; i++) {
+        const t = ((i / 7 + (motion * 0.44 % 1)) % 1) * 1.06;
+        const road = this.roadAt(t), scale = 0.18 + t * 0.92;
+        const x = side === 0 ? road.left - 43 * scale : road.right + 43 * scale;
+        const y = road.y, trunkH = 24 * scale, crown = 13 * scale;
+        ctx.fillStyle = "rgba(0,0,0,.68)";
+        ctx.fillRect(x - 2 * scale, y - trunkH, 4 * scale, trunkH);
+        ctx.fillStyle = i % 2 ? "#172719" : "#1d2c1b";
+        ctx.beginPath();
+        ctx.arc(x, y - trunkH - crown * 0.35, crown, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(186,255,53,.17)";
+        ctx.beginPath();
+        ctx.arc(x - crown * 0.2, y - trunkH - crown * 0.65, crown * 0.43, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
-  carScale(progress) { return .23 + Math.max(0, Math.min(1, progress)) * .88; }
-  drawCar(ctx, x, y, scale, color, isPlayer, variant) {
-    const width = (isPlayer ? 63 : 57 + (variant % 3) * 4) * scale, height = (isPlayer ? 100 : 87) * scale;
-    ctx.save(); ctx.translate(x - width / 2, y - height * .83); ctx.scale(width / 60, height / 88);
-    ctx.fillStyle = "rgba(0,0,0,.32)"; ctx.beginPath(); ctx.ellipse(31, 78, 35, 10, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#111719"; ctx.fillRect(3, 25, 7, 42); ctx.fillRect(50, 25, 7, 42);
-    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(12, 14); ctx.quadraticCurveTo(13, 5, 21, 4); ctx.lineTo(39, 4); ctx.quadraticCurveTo(48, 5, 49, 14); ctx.lineTo(57, 57); ctx.quadraticCurveTo(58, 68, 51, 72); ctx.lineTo(9, 72); ctx.quadraticCurveTo(2, 68, 3, 57); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = isPlayer ? "#35464b" : "#273640"; ctx.beginPath(); ctx.moveTo(18, 12); ctx.lineTo(42, 12); ctx.lineTo(48, 33); ctx.lineTo(12, 33); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "rgba(191,220,224,.22)"; ctx.beginPath(); ctx.moveTo(20, 14); ctx.lineTo(29, 14); ctx.lineTo(29, 31); ctx.lineTo(16, 31); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = isPlayer ? "#efffbf" : "#d9d4bd"; ctx.fillRect(8, 8, 7, 3); ctx.fillRect(45, 8, 7, 3);
-    ctx.fillStyle = "#ff554b"; ctx.fillRect(8, 65, 8, 4); ctx.fillRect(44, 65, 8, 4);
-    ctx.fillStyle = "rgba(0,0,0,.23)"; ctx.fillRect(14, 38, 32, 3);
-    if (isPlayer) { ctx.fillStyle = "rgba(200,255,77,.65)"; ctx.fillRect(27, 49, 6, 9); ctx.fillStyle = "#f4ffd8"; ctx.fillRect(27, 4, 6, 2); }
+
+  carScale(progress) {
+    return 0.26 + Math.max(0, Math.min(1, progress)) * 0.86;
+  }
+
+  drawCar(ctx, x, y, scale, color, options = {}) {
+    const phase = options.phase || 0;
+    const bob = options.crash ? 0 : Math.sin((options.time || 0) * 6 + phase) * 1.15 * scale;
+    const alpha = options.alpha ?? 1;
+    const tilt = options.rotation || 0;
+    const bodyWidth = options.player ? 100 : 88 + ((options.variant || 0) % 3) * 3;
+    const bodyHeight = options.player ? 139 : 124;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x, y + bob);
+    ctx.rotate(tilt);
+    const sx = bodyWidth / 90, sy = bodyHeight / 126;
+    ctx.scale(sx * scale, sy * scale);
+
+    // Soft road shadow.
+    ctx.fillStyle = "rgba(0,0,0,.62)";
+    ctx.beginPath();
+    ctx.ellipse(45, 114, 48, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tyres and sidewalls.
+    ctx.fillStyle = "#020302";
+    ctx.beginPath();
+    ctx.roundRect(1, 37, 12, 49, 5);
+    ctx.roundRect(77, 37, 12, 49, 5);
+    ctx.fill();
+    ctx.fillStyle = "#687166";
+    ctx.fillRect(4, 48, 3, 23);
+    ctx.fillRect(83, 48, 3, 23);
+
+    // Sculpted body.
+    const body = ctx.createLinearGradient(0, 8, 90, 118);
+    body.addColorStop(0, options.player ? "#e5ffc0" : "#f4f6ef");
+    body.addColorStop(0.22, color);
+    body.addColorStop(0.72, color);
+    body.addColorStop(1, options.player ? "#6eaa18" : "#657166");
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.moveTo(20, 7);
+    ctx.quadraticCurveTo(25, 1, 35, 1);
+    ctx.lineTo(55, 1);
+    ctx.quadraticCurveTo(66, 2, 70, 10);
+    ctx.lineTo(84, 91);
+    ctx.quadraticCurveTo(89, 107, 76, 115);
+    ctx.quadraticCurveTo(45, 122, 14, 115);
+    ctx.quadraticCurveTo(1, 107, 6, 91);
+    ctx.closePath();
+    ctx.fill();
+
+    // Rear window, roof glass and reflections.
+    const glass = ctx.createLinearGradient(0, 16, 0, 60);
+    glass.addColorStop(0, "#273329");
+    glass.addColorStop(1, "#090e0a");
+    ctx.fillStyle = glass;
+    ctx.beginPath();
+    ctx.moveTo(23, 16);
+    ctx.quadraticCurveTo(27, 10, 36, 10);
+    ctx.lineTo(54, 10);
+    ctx.quadraticCurveTo(63, 11, 67, 18);
+    ctx.lineTo(73, 52);
+    ctx.quadraticCurveTo(45, 60, 17, 52);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "rgba(245,250,242,.42)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(24, 17);
+    ctx.quadraticCurveTo(44, 13, 64, 17);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.13)";
+    ctx.beginPath();
+    ctx.moveTo(28, 17);
+    ctx.lineTo(36, 15);
+    ctx.lineTo(29, 47);
+    ctx.lineTo(23, 47);
+    ctx.closePath();
+    ctx.fill();
+
+    // Rear spoiler and central trim.
+    ctx.fillStyle = "#101710";
+    ctx.beginPath();
+    ctx.roundRect(13, 60, 64, 7, 3);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.18)";
+    ctx.fillRect(19, 70, 52, 2);
+
+    // LED tail lights, brighter when the body is jolted.
+    ctx.shadowColor = "#baff35";
+    ctx.shadowBlur = options.crash ? 14 : 4;
+    ctx.fillStyle = options.player ? "#caff70" : "#e4f2dc";
+    ctx.beginPath();
+    ctx.roundRect(9, 87, 17, 7, 3);
+    ctx.roundRect(64, 87, 17, 7, 3);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#182018";
+    ctx.fillRect(29, 88, 32, 4);
+
+    // Rear bumper and diffuser.
+    ctx.fillStyle = "#111811";
+    ctx.beginPath();
+    ctx.roundRect(11, 101, 68, 11, 4);
+    ctx.fill();
+    ctx.fillStyle = options.player ? "#baff35" : "#aab5a5";
+    ctx.beginPath();
+    ctx.roundRect(34, 103, 22, 3, 1.5);
+    ctx.fill();
+
+    // Metallic fender glints.
+    ctx.strokeStyle = "rgba(255,255,255,.34)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(12, 78);
+    ctx.quadraticCurveTo(10, 92, 15, 98);
+    ctx.moveTo(78, 78);
+    ctx.quadraticCurveTo(80, 92, 75, 98);
+    ctx.stroke();
+
+    if (options.player) {
+      ctx.fillStyle = "rgba(186,255,53,.8)";
+      ctx.beginPath();
+      ctx.roundRect(42, 69, 6, 12, 3);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawSkid(ctx, x, y, lean, time) {
+    const strength = Math.min(1, Math.abs(lean) * 4);
+    if (strength < 0.035) return;
+    const side = lean > 0 ? -1 : 1;
+    ctx.save();
+    ctx.globalAlpha = strength * 0.48;
+    ctx.strokeStyle = "#baff35";
+    ctx.lineWidth = 2 + strength * 2;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x + side * 33, y - 25);
+    ctx.quadraticCurveTo(x + side * (44 + Math.sin(time * 20) * 4), y - 5, x + side * 51, y + 22);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.7)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + side * 24, y - 22);
+    ctx.quadraticCurveTo(x + side * 33, y - 1, x + side * 38, y + 16);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawHitbox(ctx, lane, progress, halfWidth, halfDepth, color) {
+    const road = this.roadAt(progress);
+    const centerX = this.laneX(lane, progress);
+    const laneWidth = (road.right - road.left) / 3;
+    const top = this.roadAt(Math.max(0, progress - halfDepth)).y;
+    const bottom = this.roadAt(Math.min(1.15, progress + halfDepth)).y;
+    const halfW = laneWidth * halfWidth;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 3]);
+    ctx.beginPath();
+    ctx.roundRect(centerX - halfW, top, halfW * 2, Math.max(4, bottom - top), 5);
+    ctx.stroke();
     ctx.restore();
   }
 }
