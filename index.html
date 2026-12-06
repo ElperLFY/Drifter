@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#090d14">
+  <meta name="description" content="Drifter — swerve through traffic and stay on the road.">
+  <title>Drifter — Traffic Run</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/css/style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <canvas id="road-canvas" aria-label="A three-lane road with traffic viewed in perspective"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+    <header class="topbar">
+      <a class="wordmark" href="./" aria-label="Drifter home"><span class="wordmark-mark">D</span>RIFTER<span class="wordmark-dot">.</span></a>
+      <div class="topbar-right">
+        <div class="best-chip"><span class="chip-label">BEST RUN</span><strong id="menu-best">00000</strong></div>
+        <button class="icon-button" id="export-stats" type="button" aria-label="Export statistics as JSON" title="Export stats as JSON"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg></button>
+      </div>
+    </header>
+
+    <section class="screen menu-screen" id="menu-screen" aria-labelledby="main-title">
+      <div class="menu-copy">
+        <p class="eyebrow"><span class="eyebrow-line"></span>THE CITY IS YOURS</p>
+        <h1 id="main-title">FIND THE<br><span>GAP.</span></h1>
+        <p class="lead">Three lanes. Endless traffic.<br>One rule: don't let them catch you.</p>
+        <div class="menu-actions">
+          <button class="button button-primary" id="play-button" type="button"><span>PLAY</span><span class="button-arrow">↗</span></button>
+          <button class="button button-quiet" id="how-button" type="button">HOW TO PLAY <span>＋</span></button>
+        </div>
+        <p class="menu-footnote">A LITTLE RISK. A LOT OF ROAD.</p>
+      </div>
+      <div class="menu-side-note"><span>01</span><i></i><span>ENDLESS DRIVE</span></div>
+    </section>
+
+    <section class="screen hud-screen is-hidden" id="hud-screen" aria-label="Run information">
+      <div class="hud-card hud-score"><span class="hud-label">SCORE</span><strong id="score-value">00000</strong></div>
+      <div class="hud-center"><span class="live-dot"></span><span id="difficulty-label">CRUISE</span><span class="hud-divider">/</span><span id="speed-value">0 KM/H</span></div>
+      <button class="icon-button pause-button" id="pause-button" type="button" aria-label="Pause game" title="Pause (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+      <div class="controls-hint" id="controls-hint">← → OR A / D TO SWERVE</div>
+    </section>
+
+    <section class="modal-layer is-hidden" id="difficulty-layer" aria-labelledby="difficulty-title">
+      <div class="modal-panel difficulty-panel">
+        <button class="modal-close" id="difficulty-close" type="button" aria-label="Close difficulty selection">×</button>
+        <p class="eyebrow"><span class="eyebrow-line"></span>CHOOSE YOUR PACE</p>
+        <h2 id="difficulty-title">SELECT <span>DIFFICULTY</span></h2>
+        <p class="modal-subtitle">How much traffic can you handle?</p>
+        <div class="difficulty-options">
+          <button class="difficulty-option" data-difficulty="easy" type="button"><span class="difficulty-number">01</span><span class="difficulty-name">EASY</span><span class="difficulty-detail">Room to breathe</span><span class="difficulty-arrow">↗</span></button>
+          <button class="difficulty-option is-recommended" data-difficulty="normal" type="button"><span class="difficulty-number">02</span><span class="difficulty-name">NORMAL</span><span class="difficulty-detail">The sweet spot</span><span class="difficulty-tag">STANDARD</span><span class="difficulty-arrow">↗</span></button>
+          <button class="difficulty-option" data-difficulty="hard" type="button"><span class="difficulty-number">03</span><span class="difficulty-name">HARD</span><span class="difficulty-detail">No room for mistakes</span><span class="difficulty-arrow">↗</span></button>
+        </div>
+        <p class="modal-footnote">YOU CAN CHANGE YOUR MIND. NOT YOUR REFLEXES.</p>
+      </div>
+    </section>
+
+    <section class="modal-layer is-hidden" id="pause-layer" aria-labelledby="pause-title">
+      <div class="modal-panel compact-panel">
+        <p class="eyebrow"><span class="eyebrow-line"></span>TAKE A BREATHER</p><h2 id="pause-title">RUN <span>PAUSED</span></h2>
+        <p class="modal-subtitle">The road will be right here.</p>
+        <div class="stacked-actions"><button class="button button-primary" id="resume-button" type="button"><span>RESUME</span><span class="button-arrow">↗</span></button><button class="button button-quiet" id="pause-menu-button" type="button">BACK TO MENU</button></div>
+      </div>
+    </section>
+
+    <section class="modal-layer is-hidden" id="gameover-layer" aria-labelledby="gameover-title">
+      <div class="modal-panel compact-panel">
+        <p class="eyebrow"><span class="eyebrow-line"></span>THAT WAS A CLOSE ONE</p><h2 id="gameover-title">RUN <span>OVER</span></h2>
+        <div class="result-score"><span>YOUR SCORE</span><strong id="final-score">00000</strong></div>
+        <p class="result-best" id="new-best-message">KEEP PUSHING. THE ROAD ISN'T DONE WITH YOU.</p>
+        <div class="stacked-actions"><button class="button button-primary" id="retry-button" type="button"><span>TRY AGAIN</span><span class="button-arrow">↗</span></button><button class="button button-quiet" id="gameover-menu-button" type="button">BACK TO MENU</button></div>
+      </div>
+    </section>
+
+    <section class="modal-layer is-hidden" id="how-layer" aria-labelledby="how-title">
+      <div class="modal-panel compact-panel how-panel">
+        <button class="modal-close" id="how-close" type="button" aria-label="Close instructions">×</button>
+        <p class="eyebrow"><span class="eyebrow-line"></span>THE BASICS</p><h2 id="how-title">OWN YOUR <span>LANE.</span></h2>
+        <div class="instruction-row"><span class="key-pair"><kbd>←</kbd><kbd>→</kbd></span><div><strong>SWERVE</strong><small>Move one lane left or right.</small></div></div>
+        <div class="instruction-row"><span class="key-pair"><kbd>A</kbd><kbd>D</kbd></span><div><strong>ALTERNATIVE</strong><small>Same moves, different keys.</small></div></div>
+        <div class="instruction-row"><span class="key-pair"><kbd>ESC</kbd></span><div><strong>PAUSE</strong><small>Take a break whenever you need.</small></div></div>
+        <p class="touch-note">ON A PHONE? SWIPE LEFT OR RIGHT.</p>
+        <button class="button button-primary full-button" id="how-play-button" type="button"><span>GOT IT — LET'S GO</span><span class="button-arrow">↗</span></button>
+      </div>
+    </section>
+    <footer class="bottom-bar"><span>DRIFTER <span class="bottom-muted">/ TRAFFIC RUN PROTOTYPE</span></span><span class="bottom-muted">BUILT TO BE TUNED</span></footer>
+  </main>
+  <script type="module" src="src/js/main.js"></script>
+</body>
+</html>

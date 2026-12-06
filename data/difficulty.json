@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "game": {
+    "title": "Drifter",
+    "lanes": 3,
+    "view": "2.5D perspective",
+    "controls": {
+      "keyboard": {
+        "left": ["ArrowLeft", "A"],
+        "right": ["ArrowRight", "D"],
+        "pause": ["Escape"]
+      },
+      "touch": "Swipe left or right"
+    }
+  },
+  "difficulties": {
+    "easy": {
+      "label": "Cruise",
+      "description": "More space between traffic and a gentler pace.",
+      "startSpeed": 190,
+      "acceleration": 1.8,
+      "spawnInterval": 1.45,
+      "minimumSpawnInterval": 1.0,
+      "spawnAcceleration": 0.005,
+      "scoreRate": 10,
+      "steerResponsiveness": 10
+    },
+    "normal": {
+      "label": "Rush",
+      "description": "A balanced run with traffic that gradually tightens.",
+      "startSpeed": 230,
+      "acceleration": 2.5,
+      "spawnInterval": 1.12,
+      "minimumSpawnInterval": 0.72,
+      "spawnAcceleration": 0.007,
+      "scoreRate": 12,
+      "steerResponsiveness": 10
+    },
+    "hard": {
+      "label": "Mayhem",
+      "description": "High speed, tight gaps and very little room to recover.",
+      "startSpeed": 275,
+      "acceleration": 3.3,
+      "spawnInterval": 0.88,
+      "minimumSpawnInterval": 0.56,
+      "spawnAcceleration": 0.009,
+      "scoreRate": 14,
+      "steerResponsiveness": 10
+    }
+  }
+}
