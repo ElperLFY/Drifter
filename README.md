@@ -37,7 +37,7 @@ Open Settings from the gear icon:
 
 - FPS cap: 30, 60, 90, 120 or uncapped.
 - Optional live FPS counter.
-- Danger Zone: reset local scores, run history and saved preferences. A second confirmation is required.
+- Danger Zone: reset local scores, coin wallet, car unlocks, run history and saved preferences. A second confirmation is required.
 
 The selected FPS limit, FPS-counter preference and steering style are saved in browser preferences.
 
