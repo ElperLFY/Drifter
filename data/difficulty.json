@@ -34,6 +34,10 @@
       60,
       90,
       120,
+      144,
+      165,
+      240,
+      300,
       0
     ]
   },
@@ -98,7 +102,7 @@
     }
   },
   "economy": {
-    "scorePerCoin": 65,
+    "scorePerCoin": 30,
     "orbSpawnMinSeconds": 3.6,
     "orbSpawnMaxSeconds": 5.4,
     "orbSpawnChance": 0.54,
