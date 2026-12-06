@@ -29,9 +29,19 @@ export class RoadRenderer {
     };
   }
 
-  laneX(lane, t) {
+  roadXAtFraction(fraction, t) {
     const road = this.roadAt(t);
-    return road.left + (road.right - road.left) * ((lane + 0.5) / 3);
+    return road.left + (road.right - road.left) * fraction;
+  }
+
+  laneX(lane, t) {
+    // All cars and lane markings use this exact projected centre.
+    return this.roadXAtFraction((lane + 0.5) / 3, t);
+  }
+
+  laneWidthAt(t) {
+    const road = this.roadAt(t);
+    return (road.right - road.left) / 3;
   }
 
   render(scene) {
@@ -56,7 +66,8 @@ export class RoadRenderer {
       const lane = car.lane + (crash?.offsetLane || 0);
       const x = this.laneX(lane, progress);
       const y = this.roadAt(progress).y;
-      const scale = this.carScale(progress);
+      const bodyWidth = 88 + (car.variant % 3) * 3;
+      const scale = this.carScale(progress, bodyWidth, 0.76);
       const alpha = crash ? Math.max(0, 1 - crash.age * 0.9) : 1;
       const rotation = crash ? crash.rotation : Math.sin(time * 1.6 + car.phase) * 0.014;
       this.drawCar(ctx, x, y, scale, car.color, {
@@ -65,17 +76,18 @@ export class RoadRenderer {
       if (scene.debugHitboxes && !crash) this.drawHitbox(ctx, car.lane, progress, car.hitbox.halfWidth, car.hitbox.halfDepth, "#baff35");
     }
 
-    const playerDepth = scene.playerDepth ?? 0.84;
+    const playerDepth = scene.playerDepth ?? (w < 700 ? 0.70 : 0.78);
     const playerCrash = scene.playerCrash;
     const playerLane = scene.playerX + (playerCrash?.offsetLane || 0);
     const playerX = this.laneX(playerLane, playerDepth);
-    const playerY = this.roadAt(playerDepth).y + 4;
+    const playerY = this.roadAt(playerDepth).y;
     if (scene.playerLean && !playerCrash) this.drawSkid(ctx, playerX, playerY, scene.playerLean, time);
     if (["playing", "paused", "crashing", "gameover"].includes(scene.state || "")) {
       // Player rendering is driven by the caller's visible-car flag below.
     }
     if (scene.showPlayer !== false) {
-      this.drawCar(ctx, playerX, playerY, 1.38, "#baff35", {
+      const playerScale = this.carScale(playerDepth, 100, 0.76);
+      this.drawCar(ctx, playerX, playerY, playerScale, "#baff35", {
         time, phase: 0.4, rotation: playerCrash ? playerCrash.rotation : (scene.playerLean || 0),
         alpha: 1, player: true, crash: Boolean(playerCrash)
       });
@@ -161,8 +173,8 @@ export class RoadRenderer {
         const t0 = ((i / 15 + (motion % 1)) % 1) * 1.04;
         const t1 = Math.min(1.14, t0 + 0.026 + t0 * 0.015);
         const a = this.roadAt(t0), b = this.roadAt(t1);
-        const xa = a.left + (a.right - a.left) * boundary / 3;
-        const xb = b.left + (b.right - b.left) * boundary / 3;
+        const xa = this.roadXAtFraction(boundary / 3, t0);
+        const xb = this.roadXAtFraction(boundary / 3, t1);
         const thickness = 1.1 + t0 * 3.2;
         ctx.fillStyle = "rgba(244,249,239," + (0.32 + t0 * 0.32) + ")";
         ctx.beginPath();
@@ -221,8 +233,11 @@ export class RoadRenderer {
     }
   }
 
-  carScale(progress) {
-    return 0.26 + Math.max(0, Math.min(1, progress)) * 0.86;
+  carScale(progress, bodyWidth = 90, laneWidthRatio = 0.76) {
+    // Size each vehicle against its local perspective lane, not the viewport.
+    // This keeps lane occupancy consistent on phones, tablets and desktops.
+    const laneWidth = this.laneWidthAt(progress);
+    return Math.max(0.18, Math.min(1.65, (laneWidth * laneWidthRatio) / bodyWidth));
   }
 
   drawCar(ctx, x, y, scale, color, options = {}) {
@@ -238,7 +253,8 @@ export class RoadRenderer {
     ctx.rotate(tilt);
     const sx = bodyWidth / 90, sy = bodyHeight / 126;
     ctx.scale(sx * scale, sy * scale);
-    ctx.translate(-45, -114);
+    // Anchor at the true horizontal centre and lowest body point.
+    ctx.translate(-45, -122);
 
     // Soft road shadow.
     ctx.fillStyle = "rgba(0,0,0,.62)";

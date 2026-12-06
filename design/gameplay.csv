@@ -28,3 +28,7 @@ Flow,Steering choice,Tap or Hold selected in difficulty picker before each run,I
 Settings,FPS cap,Choose 30 60 90 120 or uncapped,Implemented,Which cap gives the best balance?
 Settings,FPS counter,Optional live performance counter,Implemented,Is the counter useful?
 Settings,Danger zone,Confirm before clearing local stats and saved preferences,Implemented,Is the reset warning clear enough?
+Visual positioning,Projected lane centre,All car sprites and lane separators use one shared projected lane-centre function,Revised,Do every vehicle sit directly in its lane?
+Visual positioning,Responsive vehicle scale,Sprite width is sized from projected lane width,Revised,Do cars fit naturally within the lane on phones?
+Visual positioning,Player screen depth,Player and hitbox use the same responsive depth; player moves higher on phones,Revised,Is the player placement comfortable on mobile?
+Camera clarity,Gameplay vignette,Removed the vignette overlay from the HTML and CSS entirely,Revised,Is the road clear enough now?

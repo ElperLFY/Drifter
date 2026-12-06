@@ -81,7 +81,7 @@ async function boot() {
     steering: { defaultMode: "tap" },
     performance: { defaultFPSLimit: 60 },
     physics: {
-      holdSteerSpeed: 2.15, steerAcceleration: 8, playerDepth: 0.91,
+      holdSteerSpeed: 2.15, steerAcceleration: 8, playerDepth: 0.78,
       playerHitboxHalfWidth: 0.27, playerHitboxHalfDepth: 0.045,
       trafficHitboxHalfWidth: 0.27, trafficHitboxHalfDepth: 0.045,
       crashAnimationSeconds: 0.95
@@ -110,7 +110,6 @@ async function boot() {
   const holdControls = $("#hold-controls");
   const fpsCounter = $("#fps-counter");
   const scoreValue = $("#score-value");
-  const gameShell = $(".game-shell");
   const heldDirections = new Set();
   const pointerDirections = new Set();
 
@@ -129,7 +128,6 @@ async function boot() {
       show(gameoverLayer, state === "gameover");
       show(holdControls, state === "playing" && instance.steeringMode === "hold");
       show(fpsCounter, fpsCounterEnabled && isRun);
-      gameShell.classList.toggle("is-live", isRun);
 
       if (state === "playing") {
         $("#difficulty-label").textContent = (config.difficulties[instance.difficulty].label || instance.difficulty).toUpperCase();

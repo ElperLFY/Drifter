@@ -45,6 +45,11 @@ export class DrifterGame {
     if (this.hooks.onState) this.hooks.onState(this.state, this);
   }
 
+  getPlayerDepth() {
+    const configured = this.config.physics?.playerDepth ?? 0.82;
+    return Math.min(configured, this.renderer.width < 700 ? 0.70 : 0.82);
+  }
+
   setFPSLimit(limit) {
     const supported = [0, 30, 60, 90, 120];
     const parsed = Number(limit);
@@ -198,7 +203,7 @@ export class DrifterGame {
 
     const playerBox = {
       x: this.playerX,
-      z: physics.playerDepth ?? 0.91,
+      z: this.getPlayerDepth(),
       halfWidth: physics.playerHitboxHalfWidth ?? 0.27,
       halfDepth: physics.playerHitboxHalfDepth ?? 0.045
     };
@@ -313,7 +318,7 @@ export class DrifterGame {
       particles: this.particles,
       debugHitboxes: this.debugHitboxes,
       showPlayer: active,
-      playerDepth: this.config.physics?.playerDepth ?? 0.91,
+      playerDepth: this.getPlayerDepth(),
       playerHitboxHalfWidth: this.config.physics?.playerHitboxHalfWidth ?? 0.27,
       playerHitboxHalfDepth: this.config.physics?.playerHitboxHalfDepth ?? 0.045
     });

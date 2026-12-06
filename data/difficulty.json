@@ -13,23 +13,34 @@
     "controls": {
       "tap": "Press left or right to move one lane",
       "hold": "Hold left or right to continuously steer",
-      "pause": ["Escape"]
+      "pause": [
+        "Escape"
+      ]
     }
   },
   "steering": {
     "defaultMode": "tap",
-    "modes": ["tap", "hold"],
+    "modes": [
+      "tap",
+      "hold"
+    ],
     "holdDescription": "Continuous steering while the direction is held"
   },
   "performance": {
     "defaultFPSLimit": 60,
-    "availableFPSLimits": [30, 60, 90, 120, 0]
+    "availableFPSLimits": [
+      30,
+      60,
+      90,
+      120,
+      0
+    ]
   },
   "physics": {
-    "playerDepth": 0.91,
-    "playerHitboxHalfWidth": 0.27,
+    "playerDepth": 0.78,
+    "playerHitboxHalfWidth": 0.32,
     "playerHitboxHalfDepth": 0.045,
-    "trafficHitboxHalfWidth": 0.27,
+    "trafficHitboxHalfWidth": 0.32,
     "trafficHitboxHalfDepth": 0.045,
     "holdSteerSpeed": 2.15,
     "steerAcceleration": 8,
@@ -45,7 +56,7 @@
       "startSpeed": 190,
       "acceleration": 1.8,
       "spawnInterval": 1.45,
-      "minimumSpawnInterval": 1.0,
+      "minimumSpawnInterval": 1,
       "spawnAcceleration": 0.005,
       "scoreRate": 10,
       "steerResponsiveness": 10

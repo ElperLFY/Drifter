@@ -57,3 +57,12 @@ The repository data/stats.json is the clean-install baseline. A browser cannot s
 ## Tuning
 
 Edit data/difficulty.json to adjust steering speed, collision hitbox dimensions, crash duration, FPS defaults, start speed, acceleration, spawn interval and score rate.
+
+
+## Mobile alignment and clear view
+
+- Lane separators and car centres share the same perspective projection helper.
+- Traffic and player sprite widths are sized relative to the projected width of their lane.
+- The sprite anchor is the centre of its rear axle / contact edge.
+- On narrow screens the player is placed higher in the viewport; collision depth uses that exact same value.
+- The gameplay vignette overlay has been removed completely.
