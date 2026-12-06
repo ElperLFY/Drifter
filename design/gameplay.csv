@@ -10,9 +10,9 @@ Difficulty,Easy,Cruise pace with larger gaps,Initial tuning,Is this too forgivin
 Difficulty,Normal,Rush pace with balanced traffic,Initial tuning,Does this feel like the intended default?
 Difficulty,Hard,Mayhem pace with faster denser traffic,Initial tuning,Does this feel challenging but possible?
 Controls,Tap steering,Press left or right to move one lane,Implemented,Does lane movement respond too quickly or too slowly?
-Controls,Hold steering,Hold keyboard or on-screen arrow to steer continuously,Implemented,Does continuous steering feel direct and predictable?
+Controls,Hold steering,Hold A/D or the left/right screen half to steer continuously,Revised,Does faster continuous steering feel direct and predictable?
 Controls,Touch tap,Swipe left or right to change lane,Implemented,Does swipe sensitivity feel comfortable?
-Controls,Touch hold,Press and hold left or right on-screen arrows,Implemented,Are the on-screen arrows large and comfortable?
+Controls,Touch hold,Hold either screen half; drag across the centre to switch direction,Revised,Are the full-screen left/right zones intuitive?
 Animation,Player drift,Body lean and short skid streak during steering,Prototype,Should the car slide more visibly?
 Animation,Traffic motion,Suspension bob and subtle body rotation,Prototype,Do the traffic cars feel alive?
 Collision,Hitboxes,Player and traffic use lane/depth overlap hitboxes,Implemented,Does the collision window match the visible cars?

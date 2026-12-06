@@ -108,10 +108,11 @@ async function boot() {
   const howLayer = $("#how-layer");
   const settingsLayer = $("#settings-layer");
   const holdControls = $("#hold-controls");
+  const gameShell = $(".game-shell");
   const fpsCounter = $("#fps-counter");
   const scoreValue = $("#score-value");
   const heldDirections = new Set();
-  const pointerDirections = new Set();
+  const pointerDirections = new Map();
 
   function updateBest() {
     $("#menu-best").textContent = formatScore(stats.bestScore);
@@ -127,6 +128,7 @@ async function boot() {
       show(pauseLayer, state === "paused");
       show(gameoverLayer, state === "gameover");
       show(holdControls, state === "playing" && instance.steeringMode === "hold");
+      gameShell.classList.toggle("is-hold-steering", state === "playing" && instance.steeringMode === "hold");
       show(fpsCounter, fpsCounterEnabled && isRun);
 
       if (state === "playing") {
@@ -143,12 +145,13 @@ async function boot() {
       if (["paused", "menu", "gameover", "crashing"].includes(state)) {
         heldDirections.clear();
         pointerDirections.clear();
+        gameShell.classList.remove("is-steering-left", "is-steering-right");
       }
     },
     onSteeringMode(mode) {
       $("#steering-hud-label").textContent = mode.toUpperCase();
       $("#controls-hint").textContent = mode === "hold"
-        ? "HOLD ← → OR A / D TO SWERVE"
+        ? "HOLD LEFT / RIGHT SIDE TO SWERVE"
         : "← → OR A / D TO CHANGE LANES";
       document.querySelectorAll("[data-steering-mode]").forEach(button => {
         const selected = button.dataset.steeringMode === mode;
@@ -208,9 +211,13 @@ async function boot() {
   }
 
   function refreshHeldSteering() {
-    const direction = (heldDirections.has(1) || pointerDirections.has(1) ? 1 : 0) -
-      (heldDirections.has(-1) || pointerDirections.has(-1) ? 1 : 0);
+    const pointerValues = [...pointerDirections.values()];
+    const steerLeft = heldDirections.has(-1) || pointerValues.includes(-1);
+    const steerRight = heldDirections.has(1) || pointerValues.includes(1);
+    const direction = Number(steerRight) - Number(steerLeft);
     game.setSteerInput(direction);
+    gameShell.classList.toggle("is-steering-left", steerLeft && !steerRight);
+    gameShell.classList.toggle("is-steering-right", steerRight && !steerLeft);
   }
 
   const initialMode = preferences.steeringMode === "hold" || preferences.steeringMode === "tap"
@@ -288,28 +295,51 @@ async function boot() {
     show($("#reset-confirmation"), false);
   });
 
-  function bindHoldButton(button, direction) {
-    button.addEventListener("pointerdown", event => {
-      event.preventDefault();
-      button.setPointerCapture?.(event.pointerId);
-      pointerDirections.add(direction);
-      button.classList.add("is-pressed");
-      refreshHeldSteering();
-    });
-    const release = event => {
-      if (event) event.preventDefault();
-      pointerDirections.delete(direction);
-      button.classList.remove("is-pressed");
-      refreshHeldSteering();
-    };
-    button.addEventListener("pointerup", release);
-    button.addEventListener("pointercancel", release);
-    button.addEventListener("lostpointercapture", release);
-    button.addEventListener("contextmenu", event => event.preventDefault());
+  function getScreenSteerDirection(clientX) {
+    const bounds = gameShell.getBoundingClientRect();
+    return clientX < bounds.left + bounds.width / 2 ? -1 : 1;
   }
 
-  bindHoldButton($("#hold-left"), -1);
-  bindHoldButton($("#hold-right"), 1);
+  gameShell.addEventListener("pointerdown", event => {
+    if (game.state !== "playing" || game.steeringMode !== "hold") return;
+
+    // Keep actual UI controls (especially Pause) clickable instead of steering through them.
+    const interactiveTarget = event.target instanceof Element
+      ? event.target.closest("button, a, input, select, textarea, [role='button']")
+      : null;
+    if (interactiveTarget) return;
+
+    event.preventDefault();
+    pointerDirections.set(event.pointerId, getScreenSteerDirection(event.clientX));
+    try {
+      gameShell.setPointerCapture(event.pointerId);
+    } catch (error) {
+      // Pointer capture is best-effort; window-level release handlers remain as a fallback.
+    }
+    refreshHeldSteering();
+  });
+
+  window.addEventListener("pointermove", event => {
+    if (!pointerDirections.has(event.pointerId)) return;
+    const direction = getScreenSteerDirection(event.clientX);
+    if (pointerDirections.get(event.pointerId) !== direction) {
+      pointerDirections.set(event.pointerId, direction);
+      refreshHeldSteering();
+    }
+  });
+
+  function releasePointerSteering(event) {
+    if (!pointerDirections.has(event.pointerId)) return;
+    pointerDirections.delete(event.pointerId);
+    refreshHeldSteering();
+  }
+
+  window.addEventListener("pointerup", releasePointerSteering);
+  window.addEventListener("pointercancel", releasePointerSteering);
+  gameShell.addEventListener("lostpointercapture", releasePointerSteering);
+  gameShell.addEventListener("contextmenu", event => {
+    if (game.state === "playing" && game.steeringMode === "hold") event.preventDefault();
+  });
 
   window.addEventListener("keydown", event => {
     const key = event.key.toLowerCase();
@@ -361,6 +391,7 @@ async function boot() {
   window.addEventListener("blur", () => {
     heldDirections.clear();
     pointerDirections.clear();
+    gameShell.classList.remove("is-steering-left", "is-steering-right");
     game.setSteerInput(0);
     if (game.state === "playing") game.pause();
   });

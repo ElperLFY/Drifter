@@ -28,7 +28,7 @@ Open http://localhost:8000. The game uses JavaScript modules and fetches JSON co
 Choose the steering style from the difficulty-selection screen before each run:
 
 - **Tap:** each arrow press moves one lane left or right.
-- **Hold:** hold left/right or A/D to continuously steer. Touch users can press and hold the on-screen arrows.
+- **Hold:** hold left/right or A/D to continuously steer. On touch screens, hold anywhere on the left or right half of the screen; drag across the centre to switch direction.
 
 ## Settings
 
@@ -45,6 +45,7 @@ The selected FPS limit, FPS-counter preference and steering style are saved in b
 - Escape: pause or resume.
 - B: toggle hitbox debug outlines during a run.
 - In tap mode, swipe left or right on touch screens.
+- In hold mode, press and hold either half of the screen to steer; drag across the centre to switch sides.
 
 ## Collisions
 

@@ -12,7 +12,7 @@
     },
     "controls": {
       "tap": "Press left or right to move one lane",
-      "hold": "Hold left or right to continuously steer",
+      "hold": "Hold the left or right half of the screen to steer continuously; drag across the centre to switch direction",
       "pause": [
         "Escape"
       ]
@@ -24,7 +24,7 @@
       "tap",
       "hold"
     ],
-    "holdDescription": "Continuous steering while the direction is held"
+    "holdDescription": "Hold either screen half to steer continuously; drag across the centre to change direction"
   },
   "performance": {
     "defaultFPSLimit": 60,
@@ -42,8 +42,8 @@
     "playerHitboxHalfDepth": 0.045,
     "trafficHitboxHalfWidth": 0.32,
     "trafficHitboxHalfDepth": 0.045,
-    "holdSteerSpeed": 2.15,
-    "steerAcceleration": 8,
+    "holdSteerSpeed": 3.5,
+    "steerAcceleration": 20,
     "minPlayerX": -0.12,
     "maxPlayerX": 2.12,
     "crashAnimationSeconds": 0.95,

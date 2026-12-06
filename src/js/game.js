@@ -184,8 +184,8 @@ export class DrifterGame {
     this.score = Math.floor(this.elapsed * settings.scoreRate + this.elapsed * this.elapsed * 0.025);
 
     if (this.steeringMode === "hold") {
-      const targetVelocity = this.steerInput * (physics.holdSteerSpeed ?? 2.15);
-      this.steerVelocity += (targetVelocity - this.steerVelocity) * Math.min(1, dt * (physics.steerAcceleration ?? 8));
+      const targetVelocity = this.steerInput * (physics.holdSteerSpeed ?? 3.5);
+      this.steerVelocity += (targetVelocity - this.steerVelocity) * Math.min(1, dt * (physics.steerAcceleration ?? 20));
       this.playerX += this.steerVelocity * dt;
       this.playerX = Math.max(physics.minPlayerX ?? -0.12, Math.min(physics.maxPlayerX ?? 2.12, this.playerX));
     } else {

@@ -43,10 +43,9 @@
       <div class="controls-hint" id="controls-hint">← → OR A / D TO CHANGE LANES</div>
       <div class="debug-indicator is-hidden" id="debug-indicator">HITBOX DEBUG · B</div>
       <div class="fps-counter is-hidden" id="fps-counter">FPS: --</div>
-      <div class="hold-controls is-hidden" id="hold-controls" aria-label="Hold to steer">
-        <button id="hold-left" type="button" aria-label="Hold to steer left">↶</button>
-        <span>HOLD TO SWERVE</span>
-        <button id="hold-right" type="button" aria-label="Hold to steer right">↷</button>
+      <div class="hold-controls is-hidden" id="hold-controls" aria-label="Hold the left or right half of the screen to steer">
+        <span class="hold-zone hold-zone-left"><strong>←</strong><small>HOLD LEFT SIDE</small></span>
+        <span class="hold-zone hold-zone-right"><small>HOLD RIGHT SIDE</small><strong>→</strong></span>
       </div>
     </section>
 
@@ -94,9 +93,9 @@
         <button class="modal-close" id="how-close" type="button" aria-label="Close instructions">×</button>
         <p class="eyebrow"><span class="eyebrow-line"></span>THE BASICS</p><h2 id="how-title">OWN YOUR <span>LANE.</span></h2>
         <div class="instruction-row"><span class="key-pair"><kbd>←</kbd><kbd>→</kbd></span><div><strong>TAP MODE</strong><small>Each press moves one lane.</small></div></div>
-        <div class="instruction-row"><span class="key-pair"><kbd>A</kbd><kbd>D</kbd></span><div><strong>HOLD MODE</strong><small>Keep a key held to steer smoothly across the road.</small></div></div>
+        <div class="instruction-row"><span class="key-pair"><kbd>A</kbd><kbd>D</kbd></span><div><strong>HOLD MODE</strong><small>Hold either side of the screen, or hold A/D, to steer smoothly.</small></div></div>
         <div class="instruction-row"><span class="key-pair"><kbd>ESC</kbd></span><div><strong>PAUSE</strong><small>Take a break whenever you need.</small></div></div>
-        <p class="touch-note">CHOOSE TAP OR HOLD BEFORE EACH RUN. HOLD MODE ALSO HAS ON-SCREEN ARROWS.</p>
+        <p class="touch-note">HOLD MODE: PRESS AND HOLD THE LEFT OR RIGHT HALF OF THE SCREEN. DRAG ACROSS THE CENTRE TO SWITCH.</p>
         <button class="button button-primary full-button" id="how-play-button" type="button"><span>GOT IT — LET'S GO</span><span class="button-arrow">↗</span></button>
       </div>
     </section>
