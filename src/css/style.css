@@ -62,3 +62,17 @@
  .setting-row{align-items:flex-start}
  .setting-copy{max-width:55%}
 }
+
+
+/* Horn and quick action feedback. */
+.horn-button{position:absolute;left:50%;bottom:31px;display:flex;align-items:center;gap:8px;min-height:42px;padding:0 13px;border:1px solid rgba(186,255,53,.58);border-radius:15px 4px 15px 4px;color:#071004;background:linear-gradient(110deg,#c7ff53,#a8eb2b);box-shadow:0 7px 22px rgba(0,0,0,.32);font-family:var(--font-body);font-size:10px;font-weight:1000;letter-spacing:1.5px;cursor:pointer;pointer-events:auto;transform:translateX(-50%);transition:filter .15s,transform .15s}
+.horn-button:hover{filter:brightness(1.1);transform:translateX(-50%) translateY(-2px)}
+.horn-button:active{transform:translateX(-50%) scale(.96)}
+.horn-button small{padding-left:7px;border-left:1px solid rgba(7,16,4,.28);font-size:7px;letter-spacing:.7px}
+.horn-mark{display:grid;place-items:center;width:20px;height:20px;border:1px solid rgba(7,16,4,.35);border-radius:7px 2px 7px 2px;font-family:var(--font-display);font-size:15px;font-weight:900}
+.action-toast{position:absolute;top:151px;left:50%;z-index:4;padding:9px 16px;border:1px solid rgba(186,255,53,.48);border-radius:12px 3px 12px 3px;color:var(--accent);background:rgba(3,8,4,.84);box-shadow:0 8px 26px rgba(0,0,0,.35);font-family:var(--font-display);font-size:22px;font-weight:900;letter-spacing:1.4px;opacity:0;pointer-events:none;transform:translate(-50%,8px) scale(.88);white-space:nowrap}
+.action-toast.is-visible{animation:action-toast-pop 1.05s ease-out both}
+.action-toast.horn{color:#f4f7f3;border-color:rgba(244,247,243,.35)}
+.action-toast.off-road{color:#baff35;border-color:rgba(186,255,53,.72);text-shadow:0 0 14px rgba(186,255,53,.32)}
+@keyframes action-toast-pop{0%{opacity:0;transform:translate(-50%,10px) scale(.86)}14%{opacity:1;transform:translate(-50%,0) scale(1.04)}24%{transform:translate(-50%,0) scale(1)}78%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-8px) scale(.97)}}
+@media(max-width:700px){.horn-button{bottom:28px;min-height:39px;padding:0 11px;font-size:9px}.action-toast{top:142px;font-size:19px}}

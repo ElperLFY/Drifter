@@ -63,17 +63,17 @@ export class RoadRenderer {
     for (const car of cars) {
       const crash = car.crash;
       const progress = car.progress;
-      const lane = car.lane + (crash?.offsetLane || 0);
+      const lane = (car.x ?? car.lane) + (crash?.offsetLane || 0);
       const x = this.laneX(lane, progress);
       const y = this.roadAt(progress).y;
       const bodyWidth = 88 + (car.variant % 3) * 3;
       const scale = this.carScale(progress, bodyWidth, 0.76);
       const alpha = crash ? Math.max(0, 1 - crash.age * 0.9) : 1;
-      const rotation = crash ? crash.rotation : Math.sin(time * 1.6 + car.phase) * 0.014;
+      const rotation = crash ? crash.rotation : (car.swerve?.rotation ?? Math.sin(time * 1.6 + car.phase) * 0.014);
       this.drawCar(ctx, x, y, scale, car.color, {
         time, phase: car.phase, rotation, alpha, variant: car.variant, crash: Boolean(crash)
       });
-      if (scene.debugHitboxes && !crash) this.drawHitbox(ctx, car.lane, progress, car.hitbox.halfWidth, car.hitbox.halfDepth, "#baff35");
+      if (scene.debugHitboxes && !crash) this.drawHitbox(ctx, car.x ?? car.lane, progress, car.hitbox.halfWidth, car.hitbox.halfDepth, "#baff35");
     }
 
     const playerDepth = scene.playerDepth ?? (w < 700 ? 0.70 : 0.78);

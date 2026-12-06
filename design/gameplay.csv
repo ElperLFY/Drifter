@@ -32,3 +32,7 @@ Visual positioning,Projected lane centre,All car sprites and lane separators use
 Visual positioning,Responsive vehicle scale,Sprite width is sized from projected lane width,Revised,Do cars fit naturally within the lane on phones?
 Visual positioning,Player screen depth,Player and hitbox use the same responsive depth; player moves higher on phones,Revised,Is the player placement comfortable on mobile?
 Camera clarity,Gameplay vignette,Removed the vignette overlay from the HTML and CSS entirely,Revised,Is the road clear enough now?
+Scoring,Near-miss bonus,Reward safe close passes with +30 +60 or +90 based on hitbox clearance,Implemented,Are the distance tiers fair and readable?
+Controls,Horn,Space or H plus an on-screen touch button,Implemented,Is honking quick and intuitive?
+Traffic behavior,Horn dodge,Nearby traffic swerves into another lane after a horn,Implemented,Does the evasion feel obvious but fair?
+Easter egg,Outer-lane honk,Honking beside traffic in the far-left or far-right lane sends it off-road,Implemented,Is the secret reaction discoverable?

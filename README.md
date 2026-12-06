@@ -29,6 +29,7 @@ Choose the steering style from the difficulty-selection screen before each run:
 
 - **Tap:** each arrow press moves one lane left or right.
 - **Hold:** hold left/right or A/D to continuously steer. On touch screens, hold anywhere on the left or right half of the screen; drag across the centre to switch direction.
+- **Honk:** press Space or H, or tap the on-screen HONK button, to make a nearby car swerve into another lane. In the outer lanes, honking a car beside you can send it off the road.
 
 ## Settings
 
@@ -46,6 +47,12 @@ The selected FPS limit, FPS-counter preference and steering style are saved in b
 - B: toggle hitbox debug outlines during a run.
 - In tap mode, swipe left or right on touch screens.
 - In hold mode, press and hold either half of the screen to steer; drag across the centre to switch sides.
+
+## Near misses and horn
+
+- Passing traffic with a small but safe gap awards a one-time bonus: +90 for the closest shave, +60 for a tight pass, or +30 for a wider near miss.
+- Press Space or H, or tap the on-screen HONK button, to honk at the nearest nearby car. It swerves into another lane.
+- Easter egg: when driving in the far-left or far-right lane, honking a nearby car in that same outer lane sends it swerving off the road.
 
 ## Collisions
 

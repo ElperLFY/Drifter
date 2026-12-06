@@ -81,7 +81,11 @@ async function boot() {
     steering: { defaultMode: "tap" },
     performance: { defaultFPSLimit: 60 },
     physics: {
-      holdSteerSpeed: 2.15, steerAcceleration: 8, playerDepth: 0.78,
+      holdSteerSpeed: 3.5, steerAcceleration: 20, playerDepth: 0.78,
+      nearMissCloseClearance: 0.08, nearMissMediumClearance: 0.20, nearMissMaxClearance: 0.42,
+      nearMissClosePoints: 90, nearMissMediumPoints: 60, nearMissOuterPoints: 30,
+      hornCooldownSeconds: 0.65, hornReactionDepth: 0.26, hornReactionLaneDistance: 1.25,
+      hornLaneSwerveSeconds: 0.5, hornOffRoadSwerveSeconds: 0.78, hornOffRoadOffset: 0.82,
       playerHitboxHalfWidth: 0.27, playerHitboxHalfDepth: 0.045,
       trafficHitboxHalfWidth: 0.27, trafficHitboxHalfDepth: 0.045,
       crashAnimationSeconds: 0.95
@@ -111,6 +115,8 @@ async function boot() {
   const gameShell = $(".game-shell");
   const fpsCounter = $("#fps-counter");
   const scoreValue = $("#score-value");
+  const hornButton = $("#horn-button");
+  const actionToast = $("#action-toast");
   const heldDirections = new Set();
   const pointerDirections = new Map();
 
@@ -120,6 +126,41 @@ async function boot() {
 
   updateBest();
 
+  let hornAudioContext = null;
+  function playHornSound() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    try {
+      hornAudioContext ||= new AudioContextClass();
+      if (hornAudioContext.state === "suspended") hornAudioContext.resume();
+      const now = hornAudioContext.currentTime;
+      const envelope = hornAudioContext.createGain();
+      envelope.gain.setValueAtTime(0.0001, now);
+      envelope.gain.exponentialRampToValueAtTime(0.075, now + 0.025);
+      envelope.gain.setValueAtTime(0.075, now + 0.19);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.40);
+      envelope.connect(hornAudioContext.destination);
+
+      [[392, "sawtooth"], [493.88, "triangle"]].forEach(([frequency, type]) => {
+        const oscillator = hornAudioContext.createOscillator();
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, now);
+        oscillator.connect(envelope);
+        oscillator.start(now);
+        oscillator.stop(now + 0.42);
+      });
+    } catch (error) {
+      console.warn("Horn audio is unavailable in this browser.", error);
+    }
+  }
+
+  function showActionToast(message, variant) {
+    actionToast.textContent = message;
+    actionToast.className = "action-toast " + variant;
+    void actionToast.offsetWidth;
+    actionToast.classList.add("is-visible");
+  }
+
   const game = new DrifterGame($("#road-canvas"), config, {
     onState(state, instance) {
       const isRun = ["playing", "paused", "crashing", "gameover"].includes(state);
@@ -128,6 +169,7 @@ async function boot() {
       show(pauseLayer, state === "paused");
       show(gameoverLayer, state === "gameover");
       show(holdControls, state === "playing" && instance.steeringMode === "hold");
+      show(hornButton, state === "playing");
       gameShell.classList.toggle("is-hold-steering", state === "playing" && instance.steeringMode === "hold");
       show(fpsCounter, fpsCounterEnabled && isRun);
 
@@ -165,6 +207,15 @@ async function boot() {
     },
     onFPS(measured, limit) {
       fpsCounter.textContent = "FPS: " + measured + (limit ? " / " + limit : "");
+    },
+    onNearMiss(points) {
+      showActionToast("+" + points + " NEAR MISS", "near-miss");
+    },
+    onHorn(reaction) {
+      playHornSound();
+      if (reaction?.offRoad) showActionToast("ROAD RAGE!", "off-road");
+      else if (reaction) showActionToast("THEY MOVED!", "horn");
+      else showActionToast("HONK!", "horn");
     },
     onRunEnd(run) {
       const oldBest = stats.bestScore;
@@ -242,6 +293,7 @@ async function boot() {
       game.start(button.dataset.difficulty);
     });
   });
+  $("#horn-button").addEventListener("click", () => game.honk());
   $("#pause-button").addEventListener("click", () => game.pause());
   $("#resume-button").addEventListener("click", () => game.resume());
   $("#pause-menu-button").addEventListener("click", () => {
@@ -343,6 +395,10 @@ async function boot() {
 
   window.addEventListener("keydown", event => {
     const key = event.key.toLowerCase();
+    if ((key === " " || key === "spacebar" || key === "h") && game.state === "playing" && !event.repeat) {
+      event.preventDefault();
+      game.honk();
+    }
     if (key === "b" && !event.repeat) {
       game.setDebugHitboxes(!game.debugHitboxes);
       show($("#debug-indicator"), game.debugHitboxes);

@@ -28,6 +28,8 @@ export class DrifterGame {
     this.motion = 0;
     this.elapsed = 0;
     this.score = 0;
+    this.bonusScore = 0;
+    this.hornCooldown = 0;
     this.speed = 0;
     this.flash = 0;
     this.crashAge = 0;
@@ -72,6 +74,70 @@ export class DrifterGame {
     this.steerInput = Math.max(-1, Math.min(1, direction));
   }
 
+  honk() {
+    if (this.state !== "playing" || this.hornCooldown > 0) return false;
+
+    const physics = this.config.physics || {};
+    const playerDepth = this.getPlayerDepth();
+    const reactionDepth = physics.hornReactionDepth ?? 0.26;
+    const reactionLaneDistance = physics.hornReactionLaneDistance ?? 1.25;
+    this.hornCooldown = physics.hornCooldownSeconds ?? 0.65;
+
+    const nearbyCars = this.cars
+      .filter(car => !car.honked && !car.swerve && !car.offRoad &&
+        Math.abs(car.progress - playerDepth) <= reactionDepth &&
+        Math.abs((car.x ?? car.lane) - this.playerX) <= reactionLaneDistance)
+      .sort((a, b) => {
+        const score = car =>
+          Math.abs(car.progress - playerDepth) * 1.8 +
+          Math.abs((car.x ?? car.lane) - this.playerX) * 0.45;
+        return score(a) - score(b);
+      });
+
+    let reaction = null;
+    const target = nearbyCars[0];
+    if (target) {
+      const currentX = target.x ?? target.lane;
+      const playerEdge = this.playerX <= 0.42 ? 0 : this.playerX >= 1.58 ? 2 : null;
+      const isOuterLaneEasterEgg = playerEdge !== null &&
+        target.lane === playerEdge &&
+        Math.abs(currentX - playerEdge) <= 0.55;
+
+      let targetX;
+      let duration;
+      if (isOuterLaneEasterEgg) {
+        const offRoadOffset = physics.hornOffRoadOffset ?? 0.82;
+        targetX = playerEdge === 0 ? -offRoadOffset : 2 + offRoadOffset;
+        duration = physics.hornOffRoadSwerveSeconds ?? 0.78;
+      } else {
+        const currentLane = Math.max(0, Math.min(2, Math.round(currentX)));
+        const otherLanes = [0, 1, 2].filter(lane => lane !== currentLane);
+        otherLanes.sort((a, b) =>
+          Math.abs(b - this.playerX) - Math.abs(a - this.playerX)
+        );
+        targetX = otherLanes[0] ?? (currentLane === 0 ? 1 : 0);
+        duration = physics.hornLaneSwerveSeconds ?? 0.5;
+      }
+
+      const direction = Math.sign(targetX - currentX) || (targetX < 1 ? -1 : 1);
+      target.x = currentX;
+      target.honked = true;
+      target.swerve = {
+        startX: currentX,
+        targetX,
+        age: 0,
+        duration,
+        direction,
+        offRoad: isOuterLaneEasterEgg,
+        rotation: 0
+      };
+      reaction = { offRoad: isOuterLaneEasterEgg };
+    }
+
+    if (this.hooks.onHorn) this.hooks.onHorn(reaction);
+    return true;
+  }
+
   setDebugHitboxes(enabled) {
     this.debugHitboxes = Boolean(enabled);
   }
@@ -92,6 +158,8 @@ export class DrifterGame {
     this.spawnTimer = 0.6;
     this.elapsed = 0;
     this.score = 0;
+    this.bonusScore = 0;
+    this.hornCooldown = 0;
     this.speed = settings.startSpeed;
     this.flash = 0;
     this.crashAge = 0;
@@ -141,7 +209,14 @@ export class DrifterGame {
     const car = {
       id: this.frame + Math.random(),
       lane,
+      x: lane,
       progress,
+      honked: false,
+      swerve: null,
+      offRoad: false,
+      nearMissWindow: false,
+      nearMissClearance: Infinity,
+      nearMissAwarded: false,
       color: TRAFFIC_COLORS[Math.floor(Math.random() * TRAFFIC_COLORS.length)],
       variant: Math.floor(Math.random() * 3),
       phase: Math.random() * Math.PI * 2,
@@ -153,9 +228,45 @@ export class DrifterGame {
     (ambient ? this.ambientCars : this.cars).push(car);
   }
 
+  updateTrafficSwerve(car, dt) {
+    if (!car.swerve) return;
+    const swerve = car.swerve;
+    swerve.age += dt;
+    const progress = Math.min(1, swerve.age / swerve.duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    car.x = swerve.startX + (swerve.targetX - swerve.startX) * eased;
+    swerve.rotation = swerve.direction * Math.sin(progress * Math.PI) * 0.52;
+
+    if (progress >= 1) {
+      car.x = swerve.targetX;
+      if (swerve.offRoad) car.offRoad = true;
+      car.swerve = null;
+    }
+  }
+
+  awardNearMiss(car, clearance) {
+    if (car.nearMissAwarded || !Number.isFinite(clearance)) return;
+    const physics = this.config.physics || {};
+    const close = physics.nearMissCloseClearance ?? 0.08;
+    const medium = physics.nearMissMediumClearance ?? 0.20;
+    const maximum = physics.nearMissMaxClearance ?? 0.42;
+    let points = 0;
+
+    if (clearance <= close) points = physics.nearMissClosePoints ?? 90;
+    else if (clearance <= medium) points = physics.nearMissMediumPoints ?? 60;
+    else if (clearance <= maximum) points = physics.nearMissOuterPoints ?? 30;
+
+    car.nearMissAwarded = true;
+    if (!points) return;
+    this.bonusScore += points;
+    this.score += points;
+    if (this.hooks.onNearMiss) this.hooks.onNearMiss(points, clearance);
+  }
+
   update(dt) {
     this.frame += 1;
     this.flash = Math.max(0, this.flash - dt * 2.8);
+    this.hornCooldown = Math.max(0, this.hornCooldown - dt);
 
     if (this.state === "menu") {
       this.motion += dt * 0.17;
@@ -181,7 +292,7 @@ export class DrifterGame {
     this.elapsed += dt;
     this.speed = settings.startSpeed + this.elapsed * settings.acceleration;
     this.motion += dt * (0.42 + this.speed / 330);
-    this.score = Math.floor(this.elapsed * settings.scoreRate + this.elapsed * this.elapsed * 0.025);
+    this.score = Math.floor(this.elapsed * settings.scoreRate + this.elapsed * this.elapsed * 0.025) + this.bonusScore;
 
     if (this.steeringMode === "hold") {
       const targetVelocity = this.steerInput * (physics.holdSteerSpeed ?? 3.5);
@@ -209,17 +320,37 @@ export class DrifterGame {
     };
 
     for (const car of this.cars) {
+      this.updateTrafficSwerve(car, dt);
+      if (car.offRoad) continue;
+
       car.progress += dt * (0.34 + this.speed / 500);
-      const carBox = { x: car.lane, z: car.progress, ...car.hitbox };
-      const overlapsX = Math.abs(playerBox.x - carBox.x) < playerBox.halfWidth + carBox.halfWidth;
-      const overlapsZ = Math.abs(playerBox.z - carBox.z) < playerBox.halfDepth + carBox.halfDepth;
-      if (overlapsX && overlapsZ) {
+      const carX = car.x ?? car.lane;
+      const combinedHalfWidth = playerBox.halfWidth + car.hitbox.halfWidth;
+      const combinedHalfDepth = playerBox.halfDepth + car.hitbox.halfDepth;
+      const horizontalClearance = Math.abs(playerBox.x - carX) - combinedHalfWidth;
+      const depthDistance = Math.abs(playerBox.z - car.progress);
+      const overlapsX = horizontalClearance < 0;
+      const overlapsZ = depthDistance < combinedHalfDepth;
+
+      if (!car.honked && overlapsX && overlapsZ) {
         this.beginCrash(car);
         return;
       }
+
+      if (!car.honked) {
+        if (overlapsZ) {
+          car.nearMissWindow = true;
+          if (horizontalClearance >= 0) {
+            car.nearMissClearance = Math.min(car.nearMissClearance, horizontalClearance);
+          }
+        } else if (car.nearMissWindow && car.progress > playerBox.z) {
+          this.awardNearMiss(car, car.nearMissClearance);
+          car.nearMissWindow = false;
+        }
+      }
     }
 
-    this.cars = this.cars.filter(car => car.progress < 1.14);
+    this.cars = this.cars.filter(car => car.progress < 1.14 && !car.offRoad);
     if (this.score !== this.lastReportedScore) {
       this.lastReportedScore = this.score;
       if (this.hooks.onScore) this.hooks.onScore(this.score, this.speed);
@@ -228,7 +359,7 @@ export class DrifterGame {
 
   beginCrash(car) {
     if (this.state !== "playing") return;
-    const side = car.lane >= this.playerX ? 1 : -1;
+    const side = (car.x ?? car.lane) >= this.playerX ? 1 : -1;
     this.state = "crashing";
     this.steerInput = 0;
     this.crashAge = 0;
@@ -238,7 +369,7 @@ export class DrifterGame {
     car.crash = { side, offsetLane: 0, rotation: 0, age: 0 };
     for (let i = 0; i < 16; i++) {
       this.particles.push({
-        x: (this.playerX + car.lane) * 0.5,
+        x: (this.playerX + (car.x ?? car.lane)) * 0.5,
         z: 0.84,
         vx: side * (0.35 + Math.random() * 1.8) * (Math.random() < 0.5 ? 1 : -0.35),
         vz: -0.18 + Math.random() * 0.36,

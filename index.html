@@ -40,6 +40,8 @@
       <div class="hud-card hud-score"><span class="hud-label">SCORE</span><strong id="score-value">00000</strong></div>
       <div class="hud-center"><span class="live-dot"></span><span id="difficulty-label">RUSH</span><span class="hud-divider">/</span><span id="speed-value">0 KM/H</span><span class="hud-divider">/</span><span id="steering-hud-label">TAP</span></div>
       <button class="icon-button pause-button" id="pause-button" type="button" aria-label="Pause game" title="Pause (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button class="horn-button is-hidden" id="horn-button" type="button" aria-label="Honk at nearby traffic" title="Honk (Space or H)"><span class="horn-mark">!</span><span>HONK</span><small>SPACE / H</small></button>
+      <div class="action-toast" id="action-toast" aria-live="polite" aria-atomic="true"></div>
       <div class="controls-hint" id="controls-hint">← → OR A / D TO CHANGE LANES</div>
       <div class="debug-indicator is-hidden" id="debug-indicator">HITBOX DEBUG · B</div>
       <div class="fps-counter is-hidden" id="fps-counter">FPS: --</div>
@@ -94,8 +96,9 @@
         <p class="eyebrow"><span class="eyebrow-line"></span>THE BASICS</p><h2 id="how-title">OWN YOUR <span>LANE.</span></h2>
         <div class="instruction-row"><span class="key-pair"><kbd>←</kbd><kbd>→</kbd></span><div><strong>TAP MODE</strong><small>Each press moves one lane.</small></div></div>
         <div class="instruction-row"><span class="key-pair"><kbd>A</kbd><kbd>D</kbd></span><div><strong>HOLD MODE</strong><small>Hold either side of the screen, or hold A/D, to steer smoothly.</small></div></div>
+        <div class="instruction-row"><span class="key-pair"><kbd>SPACE</kbd><kbd>H</kbd></span><div><strong>HONK</strong><small>Honk at nearby traffic to make it swerve into another lane.</small></div></div>
         <div class="instruction-row"><span class="key-pair"><kbd>ESC</kbd></span><div><strong>PAUSE</strong><small>Take a break whenever you need.</small></div></div>
-        <p class="touch-note">HOLD MODE: PRESS AND HOLD THE LEFT OR RIGHT HALF OF THE SCREEN. DRAG ACROSS THE CENTRE TO SWITCH.</p>
+        <p class="touch-note">NEAR MISSES: +30 / +60 / +90. HONK: SPACE / H OR THE ON-SCREEN BUTTON. OUTER LANES HAVE A SECRET REACTION.</p>
         <button class="button button-primary full-button" id="how-play-button" type="button"><span>GOT IT — LET'S GO</span><span class="button-arrow">↗</span></button>
       </div>
     </section>
