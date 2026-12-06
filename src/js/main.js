@@ -35,7 +35,11 @@ async function boot() {
     onState(state, instance) {
       const isRun = state === "playing" || state === "paused" || state === "gameover";
       show(menuScreen, state === "menu"); show(hudScreen, isRun); show(pauseLayer, state === "paused"); show(gameoverLayer, state === "gameover");
-      if (state === "playing") $("#difficulty-label").textContent = (config.difficulties[instance.difficulty].label || instance.difficulty).toUpperCase();
+      if (state === "playing") {
+        $("#difficulty-label").textContent = (config.difficulties[instance.difficulty].label || instance.difficulty).toUpperCase();
+        scoreValue.textContent = formatScore(instance.score);
+        $("#speed-value").textContent = Math.round(instance.speed) + " KM/H";
+      }
       if (state === "gameover") {
         $("#final-score").textContent = formatScore(instance.score);
         $("#new-best-message").textContent = lastRunWasNewBest ? "NEW PERSONAL BEST. THAT'S HOW IT'S DONE." : "KEEP PUSHING. THE ROAD ISN'T DONE WITH YOU.";
